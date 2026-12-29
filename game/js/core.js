@@ -5,14 +5,14 @@ import { rng } from './util.js';
 const v4 = () => ({ value: new THREE.Vector4() }), v3 = (a = 0, b = 0, c = 0) => ({ value: new THREE.Vector3(a, b, c) });
 export const U = {
   uTime: { value: 0 }, uSun: v3(0, 1, 0), uHaze: { value: null }, uFog: { value: new THREE.Vector4(1 / 9800, 1 / 620, 0, 1) },
-  uSh0: { value: null }, uSh1: { value: null }, uShM0: { value: new THREE.Matrix4() }, uShM1: { value: new THREE.Matrix4() }, uShT: { value: new THREE.Vector4(1 / 2048, 1 / 4096, 1, 1) },
+  uSh0: { value: null }, uSh1: { value: null }, uShM0: { value: new THREE.Matrix4() }, uShM1: { value: new THREE.Matrix4() }, uShT: { value: new THREE.Vector4(1 / 2048, 1 / 4096, 1, 1) }, uShQ: { value: 14 }, uFx: { value: 2 },
   uNoise: { value: null }, uCar: v3(), uWind: { value: 1 }, uRC: { value: null }, uRCM: { value: new THREE.Matrix4() }, uRCk: { value: 0 },
-  uWet: { value: 0 }, uRain: { value: 0 }, uRCw: { value: 0 }, uCheer: { value: 0 }, uNight: { value: 0 }, tGlow: { value: null }, tNeon: { value: null }, uGlowB: { value: new THREE.Vector4(0, 0, 1, 1) }   // soaked ground, falling rain, how much of the mirror image is the whole scene
+  uWet: { value: 0 }, uRain: { value: 0 }, uRCw: { value: 0 }, uCheer: { value: 0 }, uStN: { value: 0 }, uStP: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, 1)) }, uStC: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uNight: { value: 0 }, tGlow: { value: null }, tNeon: { value: null }, uGlowB: { value: new THREE.Vector4(0, 0, 1, 1) }   // soaked ground, falling rain, how much of the mirror image is the whole scene
 };
 
 const PARS = /* glsl */`
 varying vec3 vWP;
-uniform float uTime; uniform vec3 uSun; uniform sampler2D uHaze; uniform vec4 uFog; uniform sampler2D uNoise; uniform vec3 uCar; uniform float uWet, uRain, uNight;
+uniform float uFx; uniform float uTime; uniform vec3 uSun; uniform sampler2D uHaze; uniform vec4 uFog; uniform sampler2D uNoise; uniform vec3 uCar; uniform float uWet, uRain, uNight;
 vec2 eqUv(vec3 d){ return vec2(atan(d.z, d.x) * 0.15915494 + 0.5, acos(clamp(d.y, -1., 1.)) * 0.31830989); }
 vec3 haze(vec3 col, vec3 wp){
   vec3 d = wp - cameraPosition; float l = length(d); d /= l;
@@ -24,7 +24,7 @@ vec3 haze(vec3 col, vec3 wp){
   return mix(col, h * (.80 + .35 * uFog.w * pow(sg, 6.)), f * .96);
 }`;
 const SHADOW = /* glsl */`
-#define SH_N 14
+uniform float uShQ, uStN; uniform vec4 uStP[4]; uniform vec3 uStC[4];
 uniform highp sampler2DShadow uSh0; uniform highp sampler2DShadow uSh1; uniform mat4 uShM0; uniform mat4 uShM1; uniform vec4 uShT; uniform sampler2D tGlow, tNeon; uniform vec4 uGlowB;
 float shNear(vec3 c){
   // how far away is the caster? compare again as if the point sat .35, 1.6 and 6 m nearer to the sun
@@ -32,14 +32,15 @@ float shNear(vec3 c){
   float n = 0., far = 0.; vec2 q0 = vec2(cos(a), sin(a)) * px * .16;
   for (int i = 0; i < 4; i++) { vec2 o = i == 0 ? q0 : i == 1 ? -q0 : i == 2 ? vec2(-q0.y, q0.x) : vec2(q0.y, -q0.x); float h = 1. - texture(uSh0, vec3(c.xy + o, c.z)); if (h > 0.) { n += 1.; far += .25 + 1.2 * (1. - texture(uSh0, vec3(c.xy + o, c.z - .35 * D))) + 3.4 * (1. - texture(uSh0, vec3(c.xy + o, c.z - 1.6 * D))) + 9. * (1. - texture(uSh0, vec3(c.xy + o, c.z - 6. * D))); } }
   float rad = max(uShT.x * 1.1, px * (n > 0. ? .012 + .030 * far / n : .05));
-  for (int i = 0; i < SH_N; i++) { float f = sqrt((float(i) + .5) / float(SH_N)), t = float(i) * 2.39996 + a; s += texture(uSh0, vec3(c.xy + vec2(cos(t), sin(t)) * f * rad, c.z)); }
-  return s / float(SH_N);
+  if (n < .5 || n > 3.5) { vec2 q1 = vec2(cos(a + .8), sin(a + .8)) * max(rad, px * .07); float e = texture(uSh0, vec3(c.xy + q1, c.z)) + texture(uSh0, vec3(c.xy - q1, c.z)) + texture(uSh0, vec3(c.xy + vec2(-q1.y, q1.x), c.z)) + texture(uSh0, vec3(c.xy + vec2(q1.y, -q1.x), c.z)); if (n < .5 && e > 3.99) return 1.; if (n > 3.5 && e < .01) return 0.; }
+  for (int i = 0; i < 14; i++) { if (float(i) >= uShQ) break; float f = sqrt((float(i) + .5) / uShQ), t = float(i) * 2.39996 + a; s += texture(uSh0, vec3(c.xy + vec2(cos(t), sin(t)) * f * rad, c.z)); }
+  return s / uShQ;
 }
 float shFar(vec3 c){
   float r = uShT.y * .8; return .25 * (texture(uSh1, vec3(c.xy + vec2(r, r * .4), c.z)) + texture(uSh1, vec3(c.xy + vec2(-r * .4, r), c.z)) + texture(uSh1, vec3(c.xy + vec2(-r, -r * .4), c.z)) + texture(uSh1, vec3(c.xy + vec2(r * .4, -r), c.z)));
 }
 float sunLit(vec3 wp, vec3 n){
-  float nl = clamp(dot(n, uSun), 0., 1.);
+  float nl = clamp(dot(n, uSun), 0., 1.); if (dot(n, uSun) < -.05) return 0.;
   vec3 a = (uShM0 * vec4(wp + n * uShT.z * (1.6 - nl), 1.)).xyz, e = abs(a - .5) * 2.; float m = smoothstep(.86, .98, max(e.x, e.y));
   float s = 1.;
   if (m < 1.) s = shNear(a);
@@ -52,6 +53,11 @@ float sunLit(vec3 wp, vec3 n){
 const NEON = `if (uNight > 0.) { vec2 nu = (vWP.xz - uGlowB.xy) * uGlowB.zw; float nh = exp(-max(0., vWP.y - (textureLod(tGlow, nu, 0.).g * 255. - 40.)) * .035); vec3 n1 = textureLod(tNeon, nu, 0.).rgb, nr = inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix); vec3 n2 = textureLod(tNeon, nu + nr.xz * 16. * uGlowB.zw, 0.).rgb; float nf = pow(1. - clamp(dot(geometryNormal, geometryViewDir), 0., 1.), 4.), ng = 1. - clamp(material.roughness, 0., 1.); reflectedLight.indirectDiffuse += material.diffuseColor * n1 * n1 * nh * .42; reflectedLight.indirectSpecular += n2 * n2 * nh * (.02 + .5 * nf) * (.12 + ng * ng) * .9; }`;
 const LIGHTS = THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );',
   'getDirectionalLightInfo( directionalLight, directLight );\n directLight.color *= sunLit(vWP, inverseTransformDirection(nonPerturbedNormal, viewMatrix));');
+
+// lamps of the film scenes (podium, finish, grid). uStN is 0 while driving, so they cost nothing there
+const STAGE = `
+if (uStN > 0.) for (int si = 0; si < 4; si++) { if (float(si) >= uStN) break; vec3 sd = uStP[si].xyz - vWP; float s2 = dot(sd, sd); IncidentLight sl; sl.direction = normalize((viewMatrix * vec4(sd, 0.)).xyz); float sw = max(0., 1. - s2 / (uStP[si].w * uStP[si].w)); sl.color = uStC[si] * sw * sw; sl.visible = true; if (sw > 0.) RE_Direct(sl, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); }
+`;
 
 // rain on anything outdoors: upward faces soak and shine, walls get dark streaks
 const WETS = `if (uWet > 0.) { float wy = inverseTransformDirection(nonPerturbedNormal, viewMatrix).y, wk = uWet * smoothstep(.15, .75, wy) * KD, wv = uWet * (1. - smoothstep(.0, .6, abs(wy))) * smoothstep(.42, .62, texture2D(uNoise, vec2((vWP.x + vWP.z) * .13, vWP.y * .02)).g) * KD; diffuseColor.rgb *= 1. - .46 * wk - .30 * wv; roughnessFactor = mix(roughnessFactor, min(roughnessFactor, .30), max(wk * .85, wv * .6)); }`;
@@ -73,7 +79,7 @@ export function patch(m, o = {}) {
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${o.normal || ''}\n${basic || o.mask || o.wet === 0 ? '' : WETS.replaceAll('KD', (o.wet ?? 1).toFixed(2))}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${o.emissive || ''}`)
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\n${o.phys || ''}`)
-      .replace('#include <lights_fragment_begin>', LIGHTS.replace('sunLit(vWP, ', o.shOff ? `sunLit(vWP + uSun * ${o.shOff.toFixed(1)}, ` : 'sunLit(vWP, ').replace('directLight.color *= sunLit', o.sunMin ? `directLight.color *= ${(1 - o.sunMin).toFixed(2)} * sunLit` : 'directLight.color *= sunLit').replace(/viewMatrix\)\);/, o.sunMin ? `viewMatrix)) + ${o.sunMin.toFixed(2)};` : 'viewMatrix));'))
+      .replace('#include <lights_fragment_begin>', LIGHTS.replace('sunLit(vWP, ', o.shOff ? `sunLit(vWP + uSun * ${o.shOff.toFixed(1)}, ` : 'sunLit(vWP, ').replace('directLight.color *= sunLit', o.sunMin ? `directLight.color *= ${(1 - o.sunMin).toFixed(2)} * sunLit` : 'directLight.color *= sunLit').replace(/viewMatrix\)\);/, o.sunMin ? `viewMatrix)) + ${o.sunMin.toFixed(2)};` : 'viewMatrix));') + STAGE)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n${o.light || ''}\n${basic ? '' : NEON}`)
       .replace('#include <opaque_fragment>', `${o.end || ''}\n#include <opaque_fragment>\n${o.noFog ? '' : 'gl_FragColor.rgb = haze(gl_FragColor.rgb, vWP);'}\n${o.mask ? 'gl_FragColor.a = 0.;' : ''}`);
     s.fragmentShader = f;
@@ -122,7 +128,7 @@ export async function loadArt(base = './mdl/') {
   await Promise.all([tex('leaf'), tex('palm'), tex('people0', 2), tex('people1', 2),
     fetch(base + 'carao.json').then(r => r.ok ? r.json() : null).then(j => { if (j) { ART.carao = {}; for (const k in j) ART.carao[k] = Uint8Array.from(atob(j[k]), c => c.charCodeAt(0)); } }).catch(() => { }),
     bin('people', b => { const h = new Uint32Array(b, 0, 4), tot = h[1] + h[2] + h[3]; let o = 0; return [1, 2, 3].map(k => { const g = part(b, 16, k, h[k], tot, o, 15000); o += h[k]; return g; }); }),
-    fetch(base + 'team.json').then(r => r.ok ? r.json() : null).then(j => { if (j) ART.team = j.v.map(t => { const b = Uint8Array.from(atob(t), c => c.charCodeAt(0)).buffer, n = new Uint32Array(b, 0, 1)[0], P = new Int16Array(b, 4, n * 3), N = new Int8Array(b, 4 + n * 6, n * 3), g = new THREE.BufferGeometry(), A = (k, a, s) => g.setAttribute(k, new THREE.BufferAttribute(a, s)); A('position', Float32Array.from(P, v => v / 15000), 3); A('normal', Float32Array.from(N, v => v / 127), 3); A('aT', Float32Array.from(new Uint8Array(b, 4 + n * 9, n)), 1); A('aB', Float32Array.from(new Uint8Array(b, 4 + n * 10, n * 2)), 2); A('aW', Float32Array.from(new Uint8Array(b, 4 + n * 12, n), v => v / 255), 1); return g; }); }).catch(() => { }),
+    fetch(base + 'cast.json').then(r => r.ok ? r.json() : null).then(j => { if (j) ART.team = j.v.map(t => { const b = Uint8Array.from(atob(t), c => c.charCodeAt(0)).buffer, [n, m] = new Uint32Array(b, 0, 2), g = new THREE.BufferGeometry(), A = (k, a, s) => g.setAttribute(k, new THREE.BufferAttribute(a, s)); let o = 8 + m * 2 + m * 2 % 4; const V = (T, w, s) => { const a = Float32Array.from(new T(b, o, n * w), v => v / s); o += n * w * T.BYTES_PER_ELEMENT; return a; }; g.setIndex(new THREE.BufferAttribute(new Uint16Array(b, 8, m), 1)); A('position', V(Int16Array, 3, 15000), 3); A('normal', V(Int8Array, 3, 127), 3); A('aT', V(Uint8Array, 1, 1), 1); A('aB', V(Uint8Array, 2, 1), 2); A('aW', V(Uint8Array, 1, 255), 1); A('aA', V(Uint8Array, 1, 255), 1); return g; }); }).catch(() => { }),
     fetch(base + 'crew.json').then(r => r.ok ? r.json() : null).then(j => { if (j) ART.crew = j.v.map(t => { const b = Uint8Array.from(atob(t), c => c.charCodeAt(0)).buffer, n = new Uint32Array(b, 0, 1)[0], P = new Int16Array(b, 4, n * 3), N = new Int8Array(b, 4 + n * 6, n * 3), g = new THREE.BufferGeometry(), A = (k, a, s) => g.setAttribute(k, new THREE.BufferAttribute(a, s)); A('position', Float32Array.from(P, v => v / 15000), 3); A('normal', Float32Array.from(N, v => v / 127), 3); A('aT', Float32Array.from(new Uint8Array(b, 4 + n * 9, n)), 1); A('aB', Float32Array.from(new Uint8Array(b, 4 + n * 10, n * 2)), 2); A('aW', Float32Array.from(new Uint8Array(b, 4 + n * 12, n), v => v / 255), 1); return g; }); }).catch(() => { }),
     ...['charminar', 'buddha', 'secretariat', 'bronze'].map(k => bin(k, b => { const [n, m, m1] = new Uint32Array(b, 0, 3), S = new Float32Array(b, 12, 1)[0], P = new Int16Array(b, 16, n * 3); let o = 16 + n * 6 + n * 6 % 4; const I = n > 65535 ? new Uint32Array(b, o, m * 3) : new Uint16Array(b, o, m * 3); o += n > 65535 ? m * 12 : m * 6 + m * 6 % 4; const N = new Int8Array(b, o, n * 3), A = new Uint8Array(b, o + n * 3, n), T = new Uint8Array(b, o + n * 4, n), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(P, v => v / S), 3)); g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(N, v => v / 127), 3)); g.setAttribute('aO', new THREE.BufferAttribute(Float32Array.from({ length: n * 2 }, (_, i) => i & 1 ? T[i >> 1] : A[i >> 1] / 255), 2)); g.setIndex(new THREE.BufferAttribute(I, 1)); return { g, m, m1 }; })),
     fetch(base + 'pit.json').then(r => r.ok ? r.json() : null).then(j => { if (j) ART.pit = j; }).catch(() => { }),

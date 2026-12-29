@@ -32,7 +32,9 @@ Race one of 14 cars through the neon night, past Charminar, around Hussain Sagar
 - **Your phone as the controller.** Scan a QR code and steer with your thumbs or by tilting.
 - **Two ways to drive:** Easy with driving aids, or Realistic with manual gears and wings.
 - **Night races** under floodlights and neon, plus day, golden hour, sunset and noon.
-- **An optional pit stop**, once per race. Fresh tyres cost you a few seconds in the pits and give you more grip to the finish.
+- **Tyre wear and pit stops.** Every car loses grip lap by lap. Stop for fresh tyres, a full battery and a push out of the pits. In races of three laps or more, stop after lap 1 or be called in after lap 2.
+- **Race films:** an introduction before the start and a podium celebration after it.
+- **Automatic quality** that adjusts the graphics to keep the race smooth.
 - **Dry, wet and changing weather.**
 - **Fifteen cameras**, including cockpit, helmet and helicopter views.
 - **Recorded sounds** for engines, tyres and crowd, plus an announcer with 243 lines and a Hyderabadi sense of humour.
@@ -47,7 +49,7 @@ Race one of 14 cars through the neon night, past Charminar, around Hussain Sagar
 | ![Durgam Cheruvu](docs/screenshots/circuit-durgam.jpg) | **Durgam Cheruvu** | 4.7 km | Glass towers around the secret lake. |
 | ![Golconda Fort](docs/screenshots/circuit-golconda.jpg) | **Golconda Fort** | 5.0 km | Around the old fort, from Clap Corner to Cannon Curve. |
 
-The circuit pictures were taken in an earlier version, so the buttons around them look a little different now.
+The circuit and race pictures on this page were taken in earlier versions, so some details look different now.
 
 ## Screenshots
 

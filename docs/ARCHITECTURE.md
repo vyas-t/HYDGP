@@ -28,9 +28,10 @@ Plain JavaScript modules, no framework and no build step. [three.js](https://thr
 | Circuits | `maps.js`, `track.js` | Each circuit is plain data: centre line, height, banking, kerbs, run-off, walls and water. Physics and drawing both read it. |
 | Driving | `physics.js` | Two-axle tyre model with load, downforce, slip and combined grip, at 240 steps a second. |
 | Rivals | `rivals.js` | Computer drivers follow the racing line, look for a way past and avoid running into others. They drive the same car model as you. |
-| Pit stop | `pit.js` | The question around half distance, the scene in the pits, and extra grip on fresh tyres until the finish. Laps on fresh tyres don't count as best laps. |
+| Tyres and pit stop | `tyres.js`, `pit.js`, `coach.js` | Wear for every car, the choice after lap 1 and the automatic stop after lap 2, the scene in the pits, and a short tip in the first race. Laps after a stop don't count as best laps. |
 | Car | `car.js`, `livery.js` | The open-wheel car and the artwork of the seven teams, drawn in code. |
 | World | `world.js`, `city.js`, `nature.js`, `props.js`, `street.js`, `landmarks.js`, `kit.js` | Ground, buildings, trees, grandstands, pit lane, trackside details and the Hyderabad landmarks. |
+| Smoothness | `perf.js` | Measures how long frames take and trades sharpness and reflections for speed. |
 | Light and weather | `sky.js`, `shadows.js`, `reflect.js`, `weather.js`, `post.js`, `fx.js` | Sky, sun shadows, reflections, rain, final image, smoke and sparks. |
 | Cameras and films | `cameras.js`, `show.js`, `spectate.js` | Driving cameras, watching the others after you finish, the film before a race and the celebration after it. |
 | Sound | `audio.js`, `voice.js`, `sfx.js` | Engine loops at eight speeds, surfaces, crowd, announcer and buttons. The announcer watches the race and avoids repeating lines. |

@@ -11,6 +11,7 @@ The [MIT licence](LICENSE) covers the code only. If you reuse this project, chec
 | `game/img/<circuit>*.webp` | Pictures of the five circuits, supplied by the owner of this project | All rights reserved |
 | `game/mdl/people0.webp`, `people1.webp` | Grandstand crowd, stitched from those circuit pictures | All rights reserved |
 | `game/snd/voice/*.mp3` | Announcer, made with [elevenlabs.io](https://elevenlabs.io) on a free plan (voice "Nathaniel - Live Football Commentator") | Non-commercial use only, with the credit "Voices by elevenlabs.io" |
+| `game/mdl/cast.json` | People in the race films, shaped from the [MakeHuman](http://www.makehumancommunity.org) base body | Base body CC0 1.0, the rest all rights reserved |
 | Everything else in `game/img/` (except `flags/`) and `game/mdl/`, and the pictures in `docs/` | Models, textures and screenshots made for this game | All rights reserved |
 
 ## Recorded sounds

@@ -68,9 +68,9 @@ export function shrubs(list, parent, F) {
 }
 export function buildNature(T, X, G, scene, r, o = {}) {
   const lt = ART.leaf || leafSpray(), pt = ART.palm || palmTex(), Rn = rng(1234), root = new THREE.Group(); scene.add(root);
-  const leafMat = (map, tint) => std({ map, side: THREE.DoubleSide, alphaTest: .42, alphaToCoverage: !!o.a2c, vertexColors: true, roughness: .82, color: tint }, { shOff: 1.2, vert: SWAY, color: MIP, normal: 'normal = normalize(vNormal);', light: BACKLIT });
+  const leafMat = (map, tint) => std({ map, side: THREE.DoubleSide, alphaTest: .42, alphaToCoverage: !!o.a2c, vertexColors: true, roughness: .82, color: tint }, { shOff: 1.2, vert: SWAY, color: MIP, emissive: 'if (uNight > 0.) { float up = .5 - .5 * inverseTransformDirection(normalize(vNormal), viewMatrix).y; totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .80, .48) * (.10 + .75 * up * up) * uNight; }', normal: 'normal = normalize(vNormal);', light: BACKLIT });
   const woodMat = std({ roughness: .95, color: 0x6b5744, vertexColors: true }, { vert: SWAY });
-  const types = [{ ...broad(31, 11, 5.4), map: lt, tint: 0xfff6e2 }, { ...broad(12, 13.5, 6.6, 1), map: lt, tint: 0xf2f0d0 }, { ...broad(77, 9, 4.2), map: lt, tint: 0xf3e6bd }, { ...palm(5, 12), map: pt, tint: 0xffffff }, { ...broad(47, 3.0, 2.3), map: lt, tint: 0xdfe0b8 }];
+  const types = [{ ...broad(31, 11, 5.4), map: lt, tint: 0xfff6e2 }, { ...broad(12, 13.5, 6.6, 1), map: lt, tint: 0xf2f0d0 }, { ...broad(77, 9, 4.2), map: lt, tint: 0xf3e6bd }, { ...palm(5, 12), map: pt, tint: 0xd9d6bd }, { ...broad(47, 3.0, 2.3), map: lt, tint: 0xdfe0b8 }];
   types.forEach(t => { t.lm = leafMat(t.map, t.tint); t.dm = new THREE.MeshBasicMaterial({ map: t.map, alphaTest: .4, side: THREE.DoubleSide, colorWrite: false }); });
 
   // ---- photograph every tree type once for use at a distance
@@ -101,7 +101,7 @@ export function buildNature(T, X, G, scene, r, o = {}) {
     c.near = new THREE.Group(); c.near.visible = false; c.sph = sph(c);
     c.build = () => { c.t.forEach((a, k) => { if (!a.length) return; const t = types[k]; for (const [geo, mat, dm] of [[t.leaf, t.lm, t.dm], [t.wood, woodMat, null]]) { const im = new THREE.InstancedMesh(geo, mat, a.length); a.forEach((e, i) => { m4.compose(P.set(e[0], e[1], e[2]), q4.setFromAxisAngle(up, e[4]), Sc.set(e[3] * (.92 + e[5] * .1), e[3], e[3] * (.92 + e[5] * .1))); im.setMatrixAt(i, m4); if (geo === t.leaf) im.setColorAt(i, new THREE.Color(e[5], e[5] * (.96 + .08 * e[5]), e[5] * .95)); }); im.boundingSphere = c.sph; if (dm) im.userData.dm = dm; im.layers.enable(1); im.layers.enable(3); c.near.add(im); } }); c.build = null; };
     const g = new THREE.InstancedBufferGeometry(); g.index = bbGeo.index; g.setAttribute('position', bbGeo.attributes.position); g.setAttribute('normal', bbGeo.attributes.normal); g.setAttribute('uv', bbGeo.attributes.uv); const it = [], ic = []; const im = new THREE.InstancedMesh(g, bbMat, c.all.length);
-    c.all.forEach(([e, k], i) => { m4.makeTranslation(e[0], e[1], e[2]); im.setMatrixAt(i, m4); it.push(types[k].R * 2 * e[3], types[k].H * 1.01 * e[3], k); ic.push(e[5]); }); g.setAttribute('iT', new THREE.InstancedBufferAttribute(new Float32Array(it), 3)); g.setAttribute('iC', new THREE.InstancedBufferAttribute(new Float32Array(ic), 1)); im.boundingSphere = c.sph; c.far = im; im.layers.enable(2);
+    c.all.forEach(([e, k], i) => { m4.makeTranslation(e[0], e[1], e[2]); im.setMatrixAt(i, m4); it.push(types[k].R * 2 * e[3], types[k].H * 1.01 * e[3], k); ic.push(e[5]); }); g.setAttribute('iT', new THREE.InstancedBufferAttribute(new Float32Array(it), 3)); g.setAttribute('iC', new THREE.InstancedBufferAttribute(new Float32Array(ic), 1)); im.boundingSphere = c.sph; c.far = im; im.layers.enable(2); im.layers.enable(5);
     root.add(c.near, im);
   }
   // ---- grass blades beside the track
@@ -125,10 +125,13 @@ export function buildNature(T, X, G, scene, r, o = {}) {
     prepareShadow(on) { for (const c of list) { if (on && c.build) c.build(); c.near.visible = on; c.far.visible = !on; } },
     update(cam, car, q) {
       const far = cam.position.y - car.y > 24 ? 9e9 : 780, z = Math.tan(cam.fov * Math.PI / 360) / .55, lim = q.trees * 1, cx = cam.position.x, cz = cam.position.z;
-      for (const c of list) { const d = Math.hypot(c.x - cx, c.z - cz) * Math.min(1, z * 1.1), dc = Math.hypot(c.x - car.x, c.z - car.z); const n = d < lim || (z < .5 && dc < 90); if (n && c.build) c.build(); c.near.visible = n; c.far.visible = !n && d < far; }
+      let built = 0; const first = !this.ran; this.ran = true;
+      for (const c of list) { const d = Math.hypot(c.x - cx, c.z - cz) * Math.min(1, z * 1.1), dc = Math.hypot(c.x - car.x, c.z - car.z); const n = d < lim || (z < .5 && dc < 90); if (n && c.build && (first || built < 1)) { c.build(); built++; } const rd = n && !c.build; c.near.visible = rd; c.far.visible = !rd && d < far; }
       U.uGR.value = q.grass; let made = 0;
       for (const g of gch) { const d = Math.hypot(g.x - cx, g.z - cz), v = q.grass > 0 && d < q.grass + 16; if (v && !g.m && made < 2) { g.m = make(g.a, q.blades); root.add(g.m); made++; } if (g.m) g.m.visible = v; }
     },
+    // one full tree of each kind, so that their shaders are ready before the start
+    build() { const need = new Set(types.keys()); for (const c of list) { if (!need.size) break; if (!c.build) continue; let hit = false; c.t.forEach((a, k) => { if (a.length && need.delete(k)) hit = true; }); if (hit) c.build(); } },
     dropGrass() { for (const g of gch) if (g.m) { root.remove(g.m); g.m.geometry.dispose(); g.m = null; } }
   };
 }

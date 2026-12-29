@@ -1,4 +1,4 @@
-// The optional pit stop: a small question once per race, a short scene in the pit lane, and fresh tyres for the rest of the race.
+// The pit stop: your choice at the end of lap 1, automatic at the end of lap 2. A short scene, fresh tyres, a full battery and a push out of the lane.
 // While it runs it moves the car itself; everywhere else the driving is untouched.
 import * as THREE from 'three';
 import { std, canvasTex, U, ART } from './core.js';
@@ -6,9 +6,10 @@ import { Troupe, Sparks, ACT } from './show.js';
 import { NAMES, NADS, ROWS, LATIN } from './props.js';
 import { HW } from './track.js';
 import { SPEC } from './physics.js';
+import * as TY from './tyres.js';
 import { clamp, lerp, damp, smooth } from './util.js';
 
-const V3 = THREE.Vector3, $ = id => document.getElementById(id), LANE = HW + 14.4, IN = 1.95, OUT = 1.55, ASK = 8.5, GRIP = .07, TC = [0x7a0f1c, 0x0d6b52, 0xd9731a, 0x1746c7, 0x8a5a2c, 0x26a3c4, 0xf4bf17];
+const V3 = THREE.Vector3, $ = id => document.getElementById(id), LANE = HW + 14.4, IN = 1.95, OUT = 1.55, ASK = 8.5, KICK = 3, FAST = HW + 10.4, TC = [0x7a0f1c, 0x0d6b52, 0xd9731a, 0x1746c7, 0x8a5a2c, 0x26a3c4, 0xf4bf17];
 // ---------------------------------------------------------------- how the crew works
 const down = (o, lean = .42) => { o.l = [-1.62, 1.66, .16, 1.62]; o.dy = -.43; o.lean = lean; o.hp = -.18; };
 Object.assign(ACT, {
@@ -27,27 +28,51 @@ const lin = v => Math.pow(v, 2.2), un = (s, C) => { const b = Uint8Array.from(at
 export class Pit {
   constructor(c) { this.c = c; this.on = false; this.asking = 0; this.kind = 'pit'; this.eng = 1; this.cheer = .35; this.hold = false; this.shot = 0; this.eye = { p: new V3(), l: new V3(), fov: 38, near: .12 }; this.focus = new V3(); this.rad = 13; this.reset(); $('pgo').onclick = () => this.answer(true); $('pno').onclick = () => this.answer(false); }
   // ---------------------------------------------------------------- once per race
-  reset() { this.stop(); this.asked = false; this.want = false; this.ghost = 0; this.done = 0; this.card(0); const c = this.c.car?.(); if (c) { c.fresh = 0; c.ghost = false; } this.c.race.fresh = false; }
-  get memo() { return (this.asked ? 1 : 0) | (this.c.race.fresh ? 2 : 0); }
-  recall(m) { if (m & 1) this.asked = true; if (m & 2) { this.c.race.fresh = true; this.c.car().fresh = GRIP; } }
+  reset() { this.stop(); this.asked = false; this.want = false; this.ghost = 0; this.done = 0; this.card(0); const c = this.c.car?.(); if (c) { c.fresh = 0; c.kick = 0; c.ghost = false; } this.c.race.fresh = false; this.k = 1; this.seed = this.c.race.list.length ? this.c.seed() : 0; for (const e of this.c.race.list) { e.stopAt = null; e.pt = null; e.gt = 0; if (e.car) { e.car.fresh = 0; e.car.kick = 0; e.car.ghost = false; } } }
+  get memo() { const a = this.c.player()?.stopAt; return (this.asked ? 1 : 0) | (this.c.race.fresh ? 2 : 0) | Math.round((a || 0) * 100) << 2; }
+  recall(m) { if (m & 1) this.asked = true; if (m & 2) { this.c.race.fresh = true; this.c.player().stopAt = (m >> 2) / 100; } }
+  get must() { return this.k > 1; }
   // how far the car still is from its box on the lap of the stop
-  dist() { const c = this.c, T = c.T, B = this.box(), p = c.player(), rel = B.s > T.L / 2 ? B.s - T.L : B.s; return Math.max(1, Math.floor(c.opt.laps / 2)) * T.L + rel - (p.lap * T.L + p.car.p.s); }
+  dist() { const [k, d] = this.next(this.c.player(), this.box()); this.k = k; return d; }
+  next(e, B, min = 12) { const L = this.c.T.L, rel = B.s > L / 2 ? B.s - L : B.s, p = e.lap * L + e.car.p.s, k = Math.max(1, Math.ceil((p - rel + min) / L)); return [k, k * L + rel - p]; }
   get far() { return clamp(this.c.car().v * IN * .5, 30, 92); }
   card(k) { const e = $('pitask'); if (!!k !== !!this.asking) { e.hidden = !k; document.body.classList.toggle('pitq', !!k); if (k) { e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); } } this.asking = k; if (k) $('pbar').style.transform = `scaleX(${clamp(k / ASK).toFixed(3)})`; }
-  answer(yes) { if (!this.asking || this.want) return false; this.card(0); if (yes) { this.want = true; this.c.play('go'); this.c.say('Race engineer', 'Box, box. The crew is ready.', 3); } else { this.c.play('tap'); this.c.say('Race engineer', 'Copy, staying out.', 2.2); } return true; }
+  answer(yes) { const c0 = this.c.opt.laps > 2; if (!this.asking || this.want) return false; this.card(0); if (yes) { this.want = true; this.c.play('go'); this.c.say('Race engineer', 'Box, box. The crew is ready.', 3); } else { this.c.play('tap'); this.c.say('Race engineer', c0 ? 'Copy. We stop next lap instead.' : 'Copy, staying out.', 2.6); } return true; }
   // called for every physics step. Returns true while the pit crew, not the player, moves the car
   step(dt) {
     const c = this.c, race = c.race, car = c.car(); if (this.ghost > 0) { this.ghost -= dt; if (this.ghost <= 0 && this.busy(car) && (this.late = (this.late || 0) + .2) < 4) this.ghost = .2; car.ghost = this.on || this.ghost > 0; }
     if (this.on) { if (race.phase !== 'race') { this.stop(); return false; } this.drive(dt, car); return true; }
-    if (race.phase !== 'race' || c.opt.mode !== 'race' || c.opt.laps < 2 || this.asked && !this.asking && !this.want) return false;
-    const d = this.dist(), D = this.far; if (!this.asked) { if (d < D + 640 && d > 0) { if (d < D + 70) { this.asked = true; return false; } this.asked = true; this.build(); this.card(ASK); c.play('join'); } else if (d <= 0) this.asked = true; return false; }
+    if (race.phase !== 'race' || c.opt.mode !== 'race' || c.opt.laps < 2 || race.fresh) return false;
+    const d = this.dist(), D = this.far; if (this.k >= c.opt.laps) { this.want = false; if (this.asking) this.card(0); return false; }
+    if (this.k > 1 && !this.want && d < D + 640) { this.card(0); this.asked = this.want = true; this.build(); c.play('join'); c.say('Race engineer', 'Tyres are finished. Box this lap, I will bring you in.', 4); }
+    if (this.asked && !this.asking && !this.want) return false; if (!this.asked) { if (d < D + 640 && d > 0) { if (d < D + 70) { this.asked = true; return false; } this.asked = true; this.build(); this.words(); this.card(ASK); c.play('join'); } else if (d <= 0) this.asked = true; return false; }
     if (this.asking) { this.card(Math.max(0, this.asking - dt)); if (!this.asking || d <= D) { this.card(0); this.c.say('Race engineer', 'No answer, so we stay out.', 2.2); return false; } }
     if (this.want && d <= D) { this.want = false; if (d > D - 60 && d > 12) { this.begin(car, d); return true; } } else if (this.want && d > D + 900) this.want = false; return false;
+  }
+  words() { const more = this.c.opt.laps > 2; $('pitask').firstElementChild.textContent = 'New tyres and full nitro?'; $('pno').firstChild.textContent = more ? 'Next lap' : 'Skip'; }
+  // ---------------------------------------------------------------- everybody else: worn tyres, and a stop of their own
+  field(dt) { const c = this.c, L = c.T.L, N = c.opt.laps; if (c.opt.mode !== 'race') return; for (const e of c.race.list) { const k = e.car; if (k.net) { if (k.ghost && e.stopAt == null && e.lap >= 0) e.stopAt = TY.laps(e, L); } else k.fresh = TY.grip(e, L, N); } }
+  // which time past the pits a computer driver stops: half of them early. In two laps only some do
+  plan(e) { const r = (e.slot * .618 + this.seed) % 1; return this.c.opt.laps > 2 ? r < .5 ? 1 : 2 : r < .5 ? 1 : 0; }
+  // moves a computer car through the pit lane. Returns true while it is in there
+  rival(e, dt) {
+    const c = this.c, T = c.T, car = e.car, N = c.opt.laps; if (e.gt > 0 && !e.pt && (e.gt -= dt) <= 0) car.ghost = false;
+    if (!e.pt) {
+      if (e.stopAt != null || N < 2 || e.done || c.opt.mode !== 'race' || c.race.phase !== 'race' && c.race.phase !== 'finish' || e.lap < 0) return false; const w = this.plan(e); if (!w) return false; const B = this.box(e.def.idx), md = v => (v % T.L + T.L) % T.L, In = md(B.s - T.laneIn), [k, d] = this.next(e, B, 12); if (k < w || k >= N || d > In || d < In - 45) return false;
+      e.pt = { B, d: In, z: -d, v: car.v, w: 0, S: (N > 5 ? 2.1 : N > 2 ? 1.8 : 1.6) + ((e.slot * .37 + this.seed * 3) % 1) * .8, l0: car.p.lat, out: md(T.laneOut - B.s) }; e.stopAt = TY.laps(e, T.L); car.ghost = true; e.gt = 1.5; car.aero = 0; car.wantAero = false; car.boosting = false; car.draft = 0;
+    }
+    const q = e.pt, sg = T.ps ? 1 : -1, was = q.v; if (q.w <= 0 && q.z < -.05) { q.v = Math.max(.6, Math.min(q.v < 72 ? q.v + 9 * dt : q.v, 72, Math.sqrt(2 * 26 * -q.z))); q.z = Math.min(0, q.z + q.v * dt); } else if (q.w < q.S) { q.w += dt; q.v = 0; q.z = 0; } else { q.v = Math.min(72, q.v + 15 * dt); q.z += q.v * dt; }
+    const go = q.w >= q.S, near = go ? smooth(4, 26, q.z) : smooth(5, 34, -q.z), lane = lerp(LANE, FAST, near), end = HW - 2.3, lat = !go ? lerp(q.l0, sg * lane, smooth(-q.d, -q.d + 75, q.z)) : sg * lerp(lane, end, smooth(q.out - 75, q.out, q.z)), s = ((q.B.s + q.z) % T.L + T.L) % T.L;
+    if (q.z >= q.out) { const ev = car.events, sp = car.spin.slice(); car.reset(s, lat, q.v); car.events = ev; car.spin = sp; car.batt = 1; car.kick = KICK; car.gear = Math.max(1, 1 + SPEC.gears.findIndex(g => q.v * 3.6 < g * .9)); car.thr = 1; e.pt = null; if (e.pilot) e.pilot.off = e.pilot.want = lat - T.line[car.p.i]; return true; }
+    const i = Math.floor(s / T.ds) % T.n, j = (i + 1) % T.n, f = s / T.ds - Math.floor(s / T.ds), tx = lerp(T.tx[i], T.tx[j], f), tz = lerp(T.tz[i], T.tz[j], f), x = lerp(T.x[i], T.x[j], f) - tz * lat, z = lerp(T.z[i], T.z[j], f) + tx * lat, ex = x - car.x, ez = z - car.z; if (q.v > 2 && Math.hypot(ex, ez) > .005) { const w = Math.atan2(ex, ez) - car.yaw, dy = Math.atan2(Math.sin(w), Math.cos(w)); if (Math.abs(dy) < .8) car.yaw += dy * Math.min(1, dt * 14); }
+    car.x = x; car.z = z; car.vx = car.v = q.v; car.vy = car.r = 0; car.kmh = q.v * 3.6; car.t += dt; const a = (q.v - was) / dt; car.ax = damp(car.ax, a, 12, dt); car.ay = 0; car.thr = damp(car.thr, a > 1 ? 1 : 0, 12, dt); car.brk = damp(car.brk, a < -1 ? .9 : 0, 12, dt); car.steer = car.sIn = 0; car.shift = 0; car.gear = q.v > 24 ? 3 : 1; car.rpm = damp(car.rpm, clamp(4400 + q.v * 100, 0, 12000), 8, dt);
+    car.p = T.probe(x, z, car.hint, car.p); car.hint = car.p.i; car.off = 0; car.rough = 0; const sn = Math.sin(car.yaw), cs = Math.cos(car.yaw); car.w.forEach((w, n) => { const px = n % 2 ? -.8 : .8, pz = n < 2 ? SPEC.a : -SPEC.b; w.wx = x + cs * px + sn * pz; w.wz = z - sn * px + cs * pz; T.probe(w.wx, w.wz, w.hint ?? car.hint, w.o); w.hint = w.o.i; w.g = w.o.y; w.surf = 'road'; w.slip = 0; car.wsp[n] = q.v; car.spin[n] = (car.spin[n] + q.v / .357 * dt) % (Math.PI * 200); });
+    const [f1, f2, r1, r2] = car.w.map(w => w.g); car.gp = damp(car.gp, Math.atan2((f1 + f2 - r1 - r2) / 2, 3.4), 30, dt); car.gr = damp(car.gr, Math.atan2((f2 + r2 - f1 - r1) / 2, 1.57), 30, dt); car.y = (f1 + f2 + r1 + r2) / 4 + (q.w > .1 && q.w < q.S - .15 ? .09 : 0); return true;
   }
   busy(car) { return this.c.race.list.some(e => !e.me && !e.car.stale && Math.hypot(e.car.x - car.x, e.car.z - car.z) < 6.5); }
 
   // ---------------------------------------------------------------- where: the box in front of your own team's garage
-  box() { const T = this.c.T, id = this.c.def().idx, key = T; if (this._b && this._k === key && this._i === id) return this._b; this._k = key; this._i = id; const L = this.c.W.PR.boxes, mine = L.filter(b => b.team === id >> 1); return this._b = mine.length > 1 ? mine[(id & 1) * (mine.length >> 1)] : mine.length && !(id & 1) ? mine[0] : L[(L.indexOf(mine[0]) + 7 + (id & 1) * 3) % L.length] || L[id % L.length]; }
+  box(id = this.c.def().idx) { const T = this.c.T; if (this._k !== T) { this._k = T; this._b = {}; } if (this._b[id]) return this._b[id]; const L = this.c.W.PR.boxes, mine = L.filter(b => b.team === id >> 1); return this._b[id] = mine.length > 1 ? mine[(id & 1) * (mine.length >> 1)] : mine.length && !(id & 1) ? mine[0] : L[(L.indexOf(mine[0]) + 7 + (id & 1) * 3) % L.length] || L[id % L.length]; }
   place() {      // local frame at the box: x to the car's left, z forward
     const T = this.c.T, B = this.box(), sg = T.ps ? 1 : -1, i = Math.round(B.s / T.ds) % T.n; this.gs = -sg; this.lat = sg * LANE; this.yaw = B.yaw; this.sn = Math.sin(B.yaw); this.cs = Math.cos(B.yaw); this.ox = B.x; this.oz = B.z; this.o = {}; this.hint = i; this.oy = this.gy(0, 0);
   }
@@ -112,7 +137,7 @@ export class Pit {
 
   // ---------------------------------------------------------------- the stop itself
   begin(car, d) {
-    const c = this.c; this.build(); this.tyres(); this.crew(); this.on = true; this.done = 1; this.t = 0; this.D = Math.max(d, 24); this.S = 2.1 + Math.random() * .7; this.T = IN + this.S + OUT; this.z = -this.D; this.v = this.D * 2 / IN; this.lap = c.player().lap; this.shot = 0; this.late = 0; this.nut = [0, 0, 0, 0]; this.rung = {}; this.vis = 0;
+    const c = this.c; this.build(); this.tyres(); this.crew(); this.on = true; this.done = 1; this.t = 0; this.D = Math.max(d, 24); this.S = c.opt.laps > 5 ? 2.1 + Math.random() * .5 : c.opt.laps > 2 ? 1.75 + Math.random() * .35 : 1.55 + Math.random() * .25; c.player().stopAt = TY.laps(c.player(), c.T.L); this.T = IN + this.S + OUT; this.z = -this.D; this.v = this.D * 2 / IN; this.lap = c.player().lap; this.shot = 0; this.late = 0; this.nut = [0, 0, 0, 0]; this.rung = {}; this.vis = 0;
     c.race.fresh = true; car.ghost = true; this.ghost = 1; car.aero = 0; car.wantAero = false; car.boosting = false; car.draft = 0; car.gear = 2; this.root.visible = true; document.body.classList.add('pitting'); $('pittime').classList.remove('end'); this.board(0, false); this.cut(0); this.eng = 1;
   }
   stop() { if (!this.on) { this.off(); return; } this.on = false; this.off(); const car = this.c.car(); if (car) car.ghost = this.ghost > 0; }
@@ -126,12 +151,12 @@ export class Pit {
     const B = this.box(), s = ((B.s + this.z) % T.L + T.L) % T.L, i = Math.floor(s / T.ds) % T.n, j = (i + 1) % T.n, f = s / T.ds - Math.floor(s / T.ds), tx = lerp(T.tx[i], T.tx[j], f), tz = lerp(T.tz[i], T.tz[j], f), k = smooth(26, 6, Math.abs(this.z)), side = Math.sign(this.lat) * -2.9 * smooth(5, 34, -this.z) + Math.sign(this.lat) * -2.2 * smooth(3, 26, this.z), l = this.lat + side; let x = lerp(T.x[i], T.x[j], f) - tz * l, z = lerp(T.z[i], T.z[j], f) + tx * l; x = lerp(x, this.wx(0, this.z), k); z = lerp(z, this.wz(0, this.z), k); const yaw = this.v > .6 ? Math.atan2(x - (this.px ?? x), z - (this.pz ?? z)) : car.yaw; if (this.px !== undefined && Math.hypot(x - this.px, z - this.pz) > .001 && this.v > .6) { const dy = Math.atan2(Math.sin(yaw - car.yaw), Math.cos(yaw - car.yaw)); car.yaw = Math.abs(dy) > .5 ? yaw : car.yaw + dy * Math.min(1, dt * 30); } else if (this.px === undefined) car.yaw = Math.atan2(tx, tz); this.px = x; this.pz = z; if (t > IN - .05 && t < IN + this.S) car.yaw = damp(car.yaw, car.yaw + Math.atan2(Math.sin(this.yaw - car.yaw), Math.cos(this.yaw - car.yaw)), 14, dt);
     car.x = x; car.z = z; car.vx = this.v; car.vy = car.r = 0; car.v = this.v; car.kmh = this.v * 3.6; car.t += dt; const go = t > IN + this.S; car.thr = damp(car.thr, go ? 1 : t > IN + this.S * .8 ? .45 : 0, 12, dt); car.brk = damp(car.brk, t < IN ? .9 : go ? 0 : .3, 14, dt); car.steer = damp(car.steer, 0, 10, dt); car.sIn = damp(car.sIn, 0, 10, dt); car.gear = this.v > 24 ? 2 : 1; car.reverse = false; car.shift = 0; car.rpm = damp(car.rpm, go ? clamp(7600 + this.v * 210, 0, 12000) : t > IN + this.S * .8 ? 8200 + 900 * Math.sin(t * 40) : Math.max(SPEC.idle, this.v * 170), 12, dt); car.ax = damp(car.ax, a, 12, dt); car.ay = 0;
     car.p = T.probe(x, z, car.hint, car.p); car.hint = car.p.i; car.off = 0; car.rough = 0; const sn = Math.sin(car.yaw), cs = Math.cos(car.yaw), near = Math.abs(this.z) < 12 ? .03 : 0; car.w.forEach((w, n) => { const px = n % 2 ? -.8 : .8, pz = n < 2 ? SPEC.a : -SPEC.b; w.wx = x + cs * px + sn * pz; w.wz = z - sn * px + cs * pz; T.probe(w.wx, w.wz, w.hint ?? car.hint, w.o); w.hint = w.o.i; w.g = w.o.y + near; w.surf = 'road'; const spin = go && n > 1 ? smooth(.75, 0, t - IN - this.S) : 0; w.slip = damp(w.slip, Math.max(spin, t < IN && t > IN - .5 ? .22 : 0), 16, dt); w.heat = clamp(w.heat + dt * (car.brk * this.v * .012 - .2 * w.heat), .02, 1); car.wsp[n] = this.v + spin * 16; const up = t > IN + this.S * .05 && t < IN + this.S * .94; car.spin[n] = (car.spin[n] + (up ? 0 : car.wsp[n]) / .357 * dt) % (Math.PI * 200); });
-    const [f1, f2, r1, r2] = car.w.map(w => w.g), u = t < IN ? 0 : (t - IN) / this.S, lift = .115 * smooth(.03, .10, u) * (1 - smooth(.93, .965, u)); this.lift = lift; car.gp = damp(car.gp, Math.atan2((f1 + f2 - r1 - r2) / 2, 3.4), 40, dt); car.gr = damp(car.gr, Math.atan2((f2 + r2 - f1 - r1) / 2, 1.57), 40, dt); car.y = (f1 + f2 + r1 + r2) / 4 + lift; car.heave = damp(car.heave, u > .93 && u < 1 ? -.028 : 0, u > .93 ? 26 : 10, dt); car.pit = damp(car.pit, clamp(-car.ax * .0011, -.022, .026), 9, dt); car.rol = damp(car.rol, 0, 9, dt); if (car.batt < 1) car.batt = Math.min(1, car.batt + dt * .03);
-    if (u >= .92 && !car.fresh) { car.fresh = GRIP; }
+    const [f1, f2, r1, r2] = car.w.map(w => w.g), u = t < IN ? 0 : (t - IN) / this.S, lift = .115 * smooth(.03, .10, u) * (1 - smooth(.93, .965, u)); this.lift = lift; car.gp = damp(car.gp, Math.atan2((f1 + f2 - r1 - r2) / 2, 3.4), 40, dt); car.gr = damp(car.gr, Math.atan2((f2 + r2 - f1 - r1) / 2, 1.57), 40, dt); car.y = (f1 + f2 + r1 + r2) / 4 + lift; car.heave = damp(car.heave, u > .93 && u < 1 ? -.028 : 0, u > .93 ? 26 : 10, dt); car.pit = damp(car.pit, clamp(-car.ax * .0011, -.022, .026), 9, dt); car.rol = damp(car.rol, 0, 9, dt);
+    if (u >= .92) car.batt = 1;
     if (t > .1) c.race.offT = 0;
   }
   leave(car) {     // back on the circuit, on the pit side of the road, already rolling
-    const c = this.c, T = c.T, s = car.p.s, b = car.batt, n = car.events, sp = car.spin.slice(), lat = Math.sign(this.lat) * (HW - 2.3), s1 = (s + 105) % T.L, v = Math.min(66, T.v[Math.round(s1 / T.ds) % T.n] * .96); car.reset(s1, lat, v); car.batt = b; car.spin = sp; car.events = n; car.gear = 1 + SPEC.gears.findIndex(g => v * 3.6 < g * .9); car.thr = 1; car.brk = 0; car.hold = false; this.px = this.pz = undefined; this.on = false; this.off(); this.ghost = 1.8; car.ghost = true; c.keysOff(); c.say('Race engineer', `Good stop, ${this.S.toFixed(1)} seconds. Fresh tyres, push now.`, 3.6);
+    const c = this.c, T = c.T, s = car.p.s, b = car.batt, n = car.events, sp = car.spin.slice(), lat = Math.sign(this.lat) * (HW - 2.3), s1 = (s + (c.opt.laps > 2 ? 140 : 185)) % T.L, v = Math.min(74, T.v[Math.round(s1 / T.ds) % T.n] * .97); car.reset(s1, lat, v); car.batt = Math.max(b, 1); car.kick = KICK; car.spin = sp; car.events = n; car.gear = 1 + SPEC.gears.findIndex(g => v * 3.6 < g * .9); car.thr = 1; car.brk = 0; car.hold = false; this.px = this.pz = undefined; this.on = false; this.off(); this.ghost = 1.8; car.ghost = true; c.keysOff(); c.say('Race engineer', `Good stop, ${this.S.toFixed(1)} seconds. New tyres and full nitro. Push now!`, 3.6);
   }
   // ---------------------------------------------------------------- picture, sound and crew, once per drawn frame
   update(dt, clock) {

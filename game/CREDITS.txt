@@ -8,3 +8,5 @@ QR codes: QR Code Generator for JavaScript, Copyright (c) 2009 Kazuhiko Arase, M
 QR reading: jsQR, Apache License 2.0, vendor/jsqr-LICENSE.txt
 Flags: flag-icons, Copyright (c) 2013 Panayiotis Lipiridis, MIT licence, vendor/flags-LICENSE.txt
 All teams, drivers and sponsors in the game are made up.
+
+People in the race films: shaped from the MakeHuman base body (makehumancommunity.org), CC0 1.0.
