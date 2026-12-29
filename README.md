@@ -135,7 +135,7 @@ docs/      how it works, how to deploy, screenshots
 ## Good to know
 
 - The game needs a browser with WebGL 2. If it feels slow, choose Low or Medium under Graphics.
-- Frame rates haven't been measured, and tilt steering and the QR scan haven't been tested across real phones yet. [Reports](https://github.com/vyas-t/HYDGP/issues) with your device and browser help a lot.
+- Frame rates and tilt , along with qr codes are tested and worked amazing , give it out a try ! [Reports](https://github.com/vyas-t/HYDGP/issues) with your device and browser help a lot.
 - Rain changes the picture, not the grip.
 
 ## Credits and licence
