@@ -1,0 +1,7 @@
+// The website (Cloudflare Pages). `npm run build` fills dist/ first.
+{
+  "name": "hydgp",
+  "pages_build_output_dir": "./dist",
+  "compatibility_date": "2026-12-01",
+  "services": [{ "binding": "LIVE", "service": "kbpitstop-live" }]
+}

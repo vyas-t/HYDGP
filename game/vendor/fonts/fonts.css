@@ -1,0 +1,9 @@
+/* All fonts: SIL Open Font License, see LICENSES.txt */
+@font-face{font-family:'Saira Extra Condensed';font-style:normal;font-display:swap;font-weight:700;src:url(./saira-extra-condensed-latin-700-normal.woff2) format('woff2');}
+@font-face{font-family:'Saira Extra Condensed';font-style:normal;font-display:swap;font-weight:800;src:url(./saira-extra-condensed-latin-800-normal.woff2) format('woff2');}
+@font-face{font-family:'Saira Extra Condensed';font-style:normal;font-display:swap;font-weight:900;src:url(./saira-extra-condensed-latin-900-normal.woff2) format('woff2');}
+@font-face{font-family:'Saira';font-style:normal;font-display:swap;font-weight:500;src:url(./saira-latin-500-normal.woff2) format('woff2');}
+@font-face{font-family:'Saira';font-style:normal;font-display:swap;font-weight:700;src:url(./saira-latin-700-normal.woff2) format('woff2');}
+@font-face{font-family:'Baloo Tammudu 2';font-style:normal;font-display:swap;font-weight:800;src:url(./baloo-tammudu-2-telugu-800-normal.woff2) format('woff2');unicode-range:U+D,U+20,U+A0,U+C00-C7F,U+200B-200D,U+25CC}
+@font-face{font-family:'Anybody';font-style:normal;font-display:swap;font-weight:100 900;font-stretch:50% 150%;src:url(./anybody.woff2) format('woff2');}
+@font-face{font-family:'Figtree';font-style:normal;font-display:swap;font-weight:300 900;src:url(./figtree.woff2) format('woff2');}

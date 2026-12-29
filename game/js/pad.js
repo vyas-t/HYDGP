@@ -1,0 +1,22 @@
+// The screen's side of the phone controller: a fresh code for every connection, then the phone's steering and pedals.
+import { Wire, make, tab, SITE, LIVE } from './net.js';
+import { Direct, ONCE, readInput } from './link.js';
+export class Pad {
+  // on: change(), once(name), nav(name), lost(), found()
+  constructor(on) { this.on = on; this.state = 'off'; this.code = ''; this.until = 0; this.in = null; this.at = -1e9; this.direct = false; this.sent = {}; this.same = 0; const s = tab('kbp-pad'); if (s && s.linked && Date.now() - s.t < 110e3) this.attach(s.code, s.key, 0, true); }
+  get linked() { return this.state === 'linked'; } get url() { return (LIVE ? location.origin : 'https://' + SITE) + '/connect#' + this.code; }
+  // what the phone is doing now, or null. Silence for longer than 0.6 s counts as hands off
+  read() { if (this.state !== 'linked' && this.state !== 'lost') return null; if (!this.in) return null; return performance.now() - this.at < 600 ? this.in : { steer: 0, thr: 0, brk: 0, boost: false, back: false, analog: true, idle: true }; }
+  async fresh() { this.close(); this.state = 'making'; this.on.change(); const my = this.turn = {}; try { const r = await make('pad'); if (this.turn !== my) return; this.attach(r.code, r.key, r.until); } catch (e) { if (this.turn !== my) return; this.state = 'error'; this.why = e.message; this.on.change(); } }
+  attach(code, key, until, again) {
+    this.code = code; this.key = key; this.until = until; this.state = again ? 'lost' : 'waiting'; this.prev = null; const rtc = this.rtc = new Direct(true, { sig: d => this.wire.send({ t: 'rtc', d }), bin: b => this.take(b), state: v => { this.direct = v; this.on.change(); } });
+    this.wire = new Wire(`pad/${code}/ws`, { hello: () => ({ t: 'screen', key }), msg: m => { switch (m.t) { case 'you': if (m.until) this.until = Math.min(this.until || 1e15, m.until); if (m.linked) this.join(); else if (this.linked) this.drop(); break; case 'linked': this.join(); break; case 'lost': this.drop(); break; case 'rtc': if (m.d && typeof m.d === 'object') rtc.sig(m.d); break; case 'btn': if (typeof m.b === 'string') this.on.nav(m.b); break; case 'cfg': break; } }, bin: b => this.take(b), down: () => { }, gone: w => { rtc.stop(); const was = this.state; this.state = 'off'; this.in = null; tab('kbp-pad', null); if (was === 'waiting') { this.state = w === 'offline' || w === 'lost' ? 'error' : 'expired'; this.why = w; } else if (was !== 'off') this.on.lost(w); this.on.change(); } }, 100e3); this.on.change();
+  }
+  join() { const back = this.state === 'lost'; this.state = 'linked'; this.prev = null; tab('kbp-pad', { code: this.code, key: this.key, linked: true, t: Date.now() }); clearInterval(this.mark); this.mark = setInterval(() => { if (this.linked) tab('kbp-pad', { code: this.code, key: this.key, linked: true, t: Date.now() }); }, 20e3); this.rtc.start(); this.last = ''; this.sent = {}; this.on.found(back); this.on.change(); }
+  drop() { if (!this.linked) return; this.state = 'lost'; this.in = null; this.direct = false; this.rtc.stop(); this.on.lost('away'); this.on.change(); }
+  take(b) { const d = readInput(b); if (!d) return; if (this.prev) { const g = (d.n - this.prev.n) & 255; if (g > 200 || g === 0) return; } if (this.prev) ONCE.forEach((k, i) => { let n = (d.c[i] - this.prev.c[i]) & 15; if (n > 0 && n < 9) while (n--) this.on.once(k); }); this.prev = d; this.in = d; this.at = performance.now(); }
+  // what the phone's display shows. Each kind has its own pace: quick on the direct line, slower through the server
+  tell(o, kind = 'now', quick = 55, slow = 260) { if (!this.linked) return; const n = performance.now(), at = this.sent[kind] || 0; if (n - at < (this.rtc.open ? quick : slow)) return; this.sent[kind] = n; const s = JSON.stringify({ t: 'ui', ...(typeof o === 'function' ? o() : o) }); if (kind === 'now' && s === this.last && n - this.same < 1500) return; if (kind === 'now') { this.last = s; this.same = n; } if (!this.rtc.send(s) && s.length < 680) this.wire.send(JSON.parse(s)); }
+  buzz(k, ms) { if (!this.linked || performance.now() - (this.bz || 0) < 70) return; this.bz = performance.now(); const o = { t: 'buzz', k: +k.toFixed(2), ms: Math.round(ms) }; if (!this.rtc.send(JSON.stringify(o)) && k > .4) this.wire.send(o); }
+  close() { this.turn = null; clearInterval(this.mark); const w = this.wire; this.wire = null; this.rtc?.stop(); if (w && !w.dead) w.close({ t: 'unlink' }); tab('kbp-pad', null); this.state = 'off'; this.in = null; this.direct = false; this.code = ''; }
+}

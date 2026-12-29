@@ -1,0 +1,22 @@
+# a standing man in a suit, arm raised, cast in bronze (height 10)
+import numpy as np
+s=open('buddha.py').read(); pre=s[:s.index('sm=lambda')]; exec(pre)
+b=col([[.55,.62,.42,.0],[4.2,.72,.46,.0],[5.0,.86,.55,.0],[6.2,.80,.52,.02],[7.2,.98,.56,.0],[7.6,.92,.48,-.02],[7.9,.62,.38,-.03],[8.1,.32,.3,-.03]])
+b=np.maximum(b,3.55-y)
+for q in(-1,1):
+    leg=cap((q*.36,4.6,.0),(q*.40,.45,.0),.42,.30); leg=leg-.02*np.sin(y*5+z*6)*st(.4,1.6,y)*(1-st(2.5,4,y)); b=su(b,leg,.05); b=su(b,cap((q*.40,.32,-.12),(q*.46,.26,.52),.24,.20),.06)
+b=su(b,cap((-.80,7.48,-.03),(.80,7.48,-.03),.36),.22)
+b=b-.022*np.sin((y*.9+np.abs(x)*1.6)*6)*st(4,5,y)*(1-st(7,7.5,y))
+op=np.maximum(np.abs(x-.02-.02*(y-5))-.018,-z); b=ss(b,np.maximum(op,np.maximum(3.6-y,y-6.9))-.012,.03)
+for q in(-1,1):   # lapels
+    lp=np.maximum(np.abs((x*q)-(.10+.34*(y-6.2)/1.4))-.12,np.maximum(6.1-y,y-7.7)); b=np.minimum(b,np.maximum(np.maximum(b-.05,lp),-z))
+L=su(cap((1.05,7.4,-.03),(1.28,6.0,-.02),.33,.27),cap((1.28,6.0,-.02),(1.02,5.0,.62),.26,.19),.12); bk=np.maximum(np.maximum(np.abs(x-.93)-.13,np.abs(y-5.15)-.55),np.abs(z-.62)-.36)
+R=su(cap((-1.05,7.4,-.03),(-1.45,6.6,.55),.33,.27),cap((-1.45,6.6,.55),(-1.30,7.35,1.45),.25,.17),.12); R=su(R,cap((-1.30,7.38,1.47),(-1.27,7.52,1.62),.15,.12),.06); R=su(R,cap((-1.28,7.55,1.62),(-1.22,7.98,1.98),.055,.045),.04)
+d=su(b,np.minimum(L,R),.12); d=np.minimum(d,bk-.02); d=su(d,ell(1.0,4.75,.72,.17,.2,.2),.05)
+h=ell(0,9.02,.03,.46,.60,.54); h=su(h,ell(0,8.70,.12,.36,.34,.38),.18); h=su(h,cap((0,7.9,-.02),(0,8.5,-.02),.30,.28),.1); h=ss(h,ell(0,9.03,.66,.42,.07,.17),.09)
+for q in(-1,1): h=su(h,ell(q*.46,8.92,-.02,.06,.17,.11),.03)
+h=su(h,su(cap((0,9.05,.52),(0,8.83,.62),.045,.07),ell(0,8.8,.60,.10,.05,.06),.04),.05); h=su(h,ell(0,8.62,.47,.14,.035,.08),.04)
+for q in(-1,1): h=np.minimum(h,np.maximum(np.abs(np.sqrt((x-q*.2)**2+(y-9.0)**2)-.13)-.022,np.abs(z-.55)-.04))
+hr=ell(0,9.2,-.06,.49,.50,.56); hr=np.maximum(hr,(9.22-.55*np.maximum(0,.30-z)-y)*.8); h=np.minimum(h,hr-.02*np.sin(x*22+z*6))
+d=su(d,h,.06); col_=np.maximum(np.abs(np.sqrt(x*x+(z+.02)**2)-.36)-.05,np.abs(y-7.98+.2*z)-.12); d=np.minimum(d,col_)
+V,F,N,_=marching_cubes(d.astype(np.float32),0,spacing=(.036,)*3); V+=[X[0],Y[0],Z[0]]; np.savez('bronze.npz',V=V,F=F); print(len(F))

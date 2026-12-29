@@ -1,0 +1,2 @@
+// Shows a plain message if the game's files could not be downloaded at all.
+addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'SCRIPT' && t.type === 'module') { document.getElementById('load').className = 'bad'; document.getElementById('loadmsg').textContent = 'The game did not download completely. Check your internet connection, then reload this page.'; } }, true);

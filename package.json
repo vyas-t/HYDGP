@@ -1,0 +1,23 @@
+{
+  "name": "hydgp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "HYDGP, the Hyderabad Grand Prix: a 3D open-wheel racing game for the browser, with online rooms and a phone as the controller.",
+  "homepage": "https://hydgp.pages.dev",
+  "license": "SEE LICENSE IN LICENSE",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node scripts/dev.mjs",
+    "check": "node scripts/check.mjs",
+    "test": "node test/run.mjs",
+    "build": "node scripts/build.mjs",
+    "deploy:server": "wrangler deploy --config server/wrangler.jsonc",
+    "deploy:site": "npm run build && wrangler pages deploy"
+  },
+  "devDependencies": {
+    "miniflare": "^5.20261217.1",
+    "wrangler": "^4.177.0",
+    "ws": "^8.18.0"
+  }
+}

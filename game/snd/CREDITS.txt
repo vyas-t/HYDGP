@@ -1,0 +1,13 @@
+Sounds in Kill Bill Pitstop
+eng*.wav, turbo.wav: engine and turbo loops by CryHam (Stunt Rally 3), made with Engine Simulator by Ange Yaghi; turbo from "fuchslienshroud" by shimsewn. CC-BY 4.0. Edited into loops.
+skid.wav: "Car tire squeal skid loop" by Tom Haigh (audible-edge), submitted by qubodup, OpenGameArt. CC-BY 3.0. Edited.
+kerb.wav, gravel.wav: built from "hit with dirt spray" by Halleck, Freesound. CC-BY 4.0.
+shift.wav: from the Stunt Rally 3 crash sounds (Halleck, Artninja, barrigan). CC-BY.
+wind.wav: "Wind whoosh loop", OpenGameArt. CC0.
+crowd.wav, hit1.wav, hit2.wav, horn.wav: OpenGameArt, CC0.
+cheer.wav: "cheering and clapping crowd 1" and "2" by AlaskaRobotics, Freesound. CC0. Edited into a loop.
+crackers.wav: from "Fireworks 3" by ramagochi (CC-BY), "Fireworks 2012 Holland" by klankbeeld (CC-BY) and "Fireworks July 4, 2012" by daveincamas (CC0), Freesound. Layered into a loop.
+boom1.wav, boom2.wav: "fireworks_2009_close" and "fireworks_2009_distant" by matucha, Freesound. CC-BY. Trimmed.
+voice/*.mp3: announcer voice made with elevenlabs.io (voice "Nathaniel - Live Football Commentator"), free plan, for non-commercial use.
+ui/*.mp3: button sounds layered from "Impact Sounds" by Kenney (kenney.nl), CC0, together with the engine and gearshift recordings credited above.
+lobby.mp3: supplied by the owner of this game.

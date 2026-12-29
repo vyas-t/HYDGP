@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.wrangler/
+blender/out/
+__pycache__/
+*.blend1
+.env*
+.dev.vars
+.DS_Store

@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.webp binary
+*.wav binary
+*.mp3 binary
+*.woff2 binary
+*.png binary
+*.jpg binary
+game/mdl/*.json -diff linguist-generated
+game/vendor/** linguist-vendored
+

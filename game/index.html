@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hyderabad GP</title>
+<meta name="claude:search" content="Hyderabad GP is a realistic 3D open-wheel racing game that runs in the browser. You race one of 14 Hyderabad-themed cars on five city circuits: HITEC City, Charminar, Hussain Sagar, Durgam Cheruvu and Golconda Fort. It has dry, wet and changing weather, four times of day, fifteen camera angles, including driver view, 13 rivals, practice laps, keyboard, gamepad and touch controls.. Also: F1-style racing simulator, car game.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="./img/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./vendor/fonts/fonts.css">
+<link rel="preload" href="./css/ui.css" as="style"><link rel="preload" href="./css/look.css" as="style"><link rel="preload" href="./vendor/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Broadcast look: near-black glass over full-bleed pictures of the circuits, white condensed numerals, one signal red. Same in both themes. */
+:root{color-scheme:dark;--maroon:#131822;--deep:#0c0e0f;--brass:#f63d1c;--white:#fff;--dim:#a4adb2;--red:#f63d1c;--green:#b6e23a;--glass:linear-gradient(180deg,rgba(9,12,18,.84),rgba(9,12,18,.68));--head:"Saira Extra Condensed","Arial Narrow",Arial,sans-serif;--text:"Saira","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#0c0e0f;color:var(--white);font:500 16px/1.45 var(--text)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0}
+h1,h2{font-family:var(--head);font-weight:900;line-height:.92;margin:0}
+.big{min-height:58px;padding:6px 30px 4px;background:var(--brass);color:#fff;font:900 32px/1 var(--head);border-radius:2px}.big:hover{background:#ff5a3a}
+.plain{min-height:46px;padding:6px 18px;border:1.5px solid rgba(255,255,255,.4);border-radius:2px;font:700 20px/1 var(--head)}.plain:hover{border-color:#fff;background:rgba(255,255,255,.12)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/"}}</script>
+</head>
+<body class="menu" data-view="map">
+<script src="./js/guard.js"></script>
+<canvas id="view" tabindex="0" aria-label="Race view"></canvas>
+<canvas id="still" aria-hidden="true"></canvas>
+
+<style>
+#menu,#pause,#result{display:none;position:fixed;z-index:10}body.menu #menu,body.pause #pause,body.result #result{display:block}
+#menu{inset:0}
+/* step two: the garage */
+#scar{position:absolute;inset:0 auto 0 0;width:min(430px,100%);display:none;overflow-y:auto;padding:22px 26px 0;background:rgba(10,13,19,.86);scrollbar-width:thin}[data-view=car] #scar{display:block}
+#mback{font:700 20px/1 var(--head);padding:8px 0;color:var(--dim)}#mback:hover{color:#fff}
+#cname{display:block;font:900 46px/.92 var(--head);margin-top:6px}#ctag{color:var(--dim)}
+.pickcar{display:flex;justify-content:space-between;gap:12px;align-items:end}.pickcar .arrow{width:46px;height:46px;flex:none;background:rgba(255,255,255,.1)}
+#cars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:14px 0 6px}#cars button{height:44px;border-radius:2px;background:linear-gradient(105deg,var(--a) 62%,var(--c) 62%);box-shadow:inset 0 -5px 0 var(--b)}#cars b{font:900 21px/1 var(--head);color:#fff;text-shadow:0 0 3px #000,0 1px 2px #000}#cars [aria-pressed=true]{outline:3px solid #fff;outline-offset:1px}
+#scar h2,#pause h3{font:800 24px/1 var(--head);margin:22px 0 6px}
+.row{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center;gap:10px;margin-top:8px}.row>span{color:var(--dim)}
+.seg{display:flex;background:rgba(255,255,255,.09);border-radius:2px;overflow:hidden}.seg button{flex:1 1 0;min-height:44px;padding:2px 6px;font:700 18px/1.05 var(--head)}.seg button:hover{background:rgba(255,255,255,.12)}.seg [aria-pressed=true]{background:#fff;color:#0b0e14}
+input[type=range]{width:100%;height:44px;accent-color:var(--brass);background:none}
+.acts{display:flex;gap:8px;margin:20px -26px 0;padding:12px 26px 16px;flex-wrap:wrap;position:sticky;bottom:0;background:rgba(10,13,19,.97)}.acts .big{flex:1 1 100%}.acts .plain{flex:1 1 0;padding-inline:8px}.acts claude-share:not([hidden]){display:flex;flex:1 1 0}
+#keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0;font-size:15px}#keys dt{font:700 18px/1.3 var(--head)}#keys dd{margin:0;color:var(--dim)}.note{color:var(--dim);font-size:15px}
+.phone{display:none}.touch .phone{display:grid}.touch .desk{display:none!important}
+@media(max-width:900px) and (orientation:portrait){#scar{inset:auto 0 0 0;width:100%;height:60%;padding:14px 16px 0}.acts{margin-inline:-16px;padding-inline:16px}}
+@media(max-height:560px){#scar{width:min(390px,54%);padding:8px 16px 0}#cname{font-size:32px;margin:0}.acts{margin-inline:-16px;padding:8px 16px;flex-wrap:nowrap}.acts .big{flex:1 1 auto;min-height:46px;font-size:24px;padding-inline:8px}.acts .plain{flex:0 1 auto;font-size:16px}#scar h2{margin-top:12px}}
+</style>
+<main id="menu">
+  <section id="smap"><div class="pic"></div><div class="pic"></div><canvas id="front" aria-hidden="true"></canvas><div class="shade"></div>
+    <div class="mtitle"><p><span id="mnum"></span><span id="mturn"></span></p><h1 id="mname"></h1></div>
+    <div class="mfoot">
+      <div class="plate" id="plap"><div><small>Lap length</small><b id="mlen"></b></div><p id="msub"></p></div>
+      <div class="mmid"><div class="mspin"><button id="mprev" class="arrow" type="button" aria-label="Previous circuit"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><svg id="mtrack" viewBox="0 0 560 330" aria-hidden="true"><defs><linearGradient id="mgrad"><stop stop-color="#f63d1c"/><stop offset=".55" stop-color="#ff8a2a"/><stop offset="1" stop-color="#f63d1c"/></linearGradient></defs><path id="mglow"/><path id="mline"/><circle id="mrun" r="7"/></svg><button id="mnext" class="arrow" type="button" aria-label="Next circuit"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+        <div class="rail"><div id="maps"></div></div></div>
+      <div class="plate" id="pbest"><div><small>Your best lap</small><b id="mbest"></b></div><button id="mgo" class="big" type="button" data-sfx="next">Continue</button></div>
+    </div>
+  </section>
+  <section id="scar"><button id="mback" type="button" data-sfx="back">‹ Change circuit</button>
+    <div class="pickcar"><div><b id="cname"></b><span id="ctag"></span></div><div style="display:flex;gap:6px;flex:none"><button id="cprev" class="arrow" type="button" aria-label="Previous car">‹</button><button id="cnext" class="arrow" type="button" aria-label="Next car">›</button></div></div>
+    <div id="cars"></div>
+    <div class="alone"><h2>Race</h2>
+    <div class="row"><span>Mode</span><div class="seg"><button type="button" data-set="mode" data-v="race">13 rivals</button><button type="button" data-set="mode" data-v="solo">Practice</button></div></div>
+    <div id="racebits"><div class="row"><span>Laps</span><div class="seg"><button type="button" data-set="laps" data-v="2">2</button><button type="button" data-set="laps" data-v="3">3</button><button type="button" data-set="laps" data-v="5">5</button><button type="button" data-set="laps" data-v="10">10</button></div></div>
+    <div class="row"><span>Rivals</span><div class="seg"><button type="button" data-set="diff" data-v="0">Sleepy</button><button type="button" data-set="diff" data-v="1">Normal</button><button type="button" data-set="diff" data-v="2">Mass</button></div></div></div></div>
+    <h2>Driving</h2>
+    <div class="row"><span>Handling</span><div class="seg"><button type="button" data-set="hand" data-v="easy">Easy</button><button type="button" data-set="hand" data-v="real">Realistic</button></div></div>
+    <div class="row phone"><span>Steering</span><div class="seg"><button type="button" data-set="ctl" data-v="slide">Wheel</button><button type="button" data-set="ctl" data-v="btn">Arrows</button><button type="button" data-set="ctl" data-v="tilt">Tilt phone</button></div></div>
+    <div class="row phone"><span>Control size</span><div class="seg"><button type="button" data-set="size" data-v="small">Small</button><button type="button" data-set="size" data-v="medium">Medium</button><button type="button" data-set="size" data-v="large">Large</button></div></div>
+    <div class="row phone"><span>Gas pedal</span><div class="seg"><button type="button" data-set="ag" data-v="false">Manual</button><button type="button" data-set="ag" data-v="true">Automatic</button></div></div>
+    <div class="row desk"><span>Steering</span><div class="seg"><button type="button" data-set="ctl" data-v="slide">Keyboard</button><button type="button" data-set="ctl" data-v="mouse">Mouse</button></div></div>
+    <label class="row"><span>Sensitivity</span><input type="range" data-range="sens" id="sens" min=".6" max="1.7" step=".05"></label>
+    <div class="row"><span>Vibration</span><div class="seg"><button type="button" data-set="vib" data-v="true">On</button><button type="button" data-set="vib" data-v="false">Off</button></div></div>
+    <h2>Picture</h2>
+    <label class="row"><span>View width</span><input type="range" data-range="fov" id="fov" min=".75" max="1.3" step=".05"></label>
+    <div class="row alone"><span>Light</span><div class="seg"><button type="button" data-set="time" data-v="dusk">Night</button><button type="button" data-set="time" data-v="picture">Day</button><button type="button" data-set="time" data-v="golden">Golden</button><button type="button" data-set="time" data-v="sunset">Sunset</button><button type="button" data-set="time" data-v="noon">Noon</button></div></div>
+    <div class="row alone"><span>Weather</span><div class="seg"><button type="button" data-set="weather" data-v="dry">Dry</button><button type="button" data-set="weather" data-v="rain">Rain</button><button type="button" data-set="weather" data-v="change">Changing</button></div></div>
+    <div class="row"><span>Graphics</span><div class="seg"><button type="button" data-set="qual" data-v="low">Low</button><button type="button" data-set="qual" data-v="medium">Medium</button><button type="button" data-set="qual" data-v="high">High</button><button type="button" data-set="qual" data-v="ultra">Ultra</button></div></div>
+    <div class="desk"><h2>Keys</h2><dl id="keys"><dt>Arrows or WASD</dt><dd>Steer, gas and brake</dd><dt>Shift</dt><dd>Battery boost</dd><dt>C, or 1 to 0</dt><dd>Change view</dd><dt>V</dt><dd>Look back</dd><dt>R</dt><dd>Put the car back on track</dd><dt>H</dt><dd>Horn</dd><dt>Q, E, F</dt><dd>Gears and wings in Realistic</dd><dt>P or Esc</dt><dd>Pause. M turns sound off</dd></dl><p class="note"><a href="./CREDITS.txt" target="_blank" rel="noopener" style="color:inherit">Voices by elevenlabs.io. Credits</a> &nbsp; <a href="./privacy" target="_blank" rel="noopener" style="color:inherit">Privacy</a> &nbsp; <a href="./terms" target="_blank" rel="noopener" style="color:inherit">Terms</a></p><p class="note">Gamepads work too, with rumble. Your phone can be the controller: open Phone controller at the top.</p></div>
+    <div class="acts"><button id="go" class="big" type="button" data-sfx="go">Start the race</button><button id="snd" class="plain" type="button">Sound on</button><button id="full" class="plain" type="button">Full screen</button><claude-share hidden><button class="plain" type="button">Share</button></claude-share></div>
+  </section>
+</main>
+
+<!-- the lobby: navigation, welcome, rooms, phone -->
+<header id="top"><b id="brand">Hyderabad GP</b><nav aria-label="Main"><button id="nonline" type="button" data-sfx="next"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3.4"/><circle cx="17" cy="9" r="2.6"/><path d="M1.8 20c.4-4.4 2.8-6.6 6.2-6.6s5.8 2.2 6.2 6.6M15.5 14.2c3.7-.7 6.2 1.6 6.7 5"/></svg><span>Multiplayer</span></button><button id="nphone" type="button" data-sfx="next"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2" width="11" height="20" rx="2.6"/><path d="M10.5 18.8h3"/></svg><span id="nphonet">Phone controller</span><i></i></button><button id="nsnd" type="button" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5v5h3.8L12 19V5L6.8 9.5z"/><path class="w" d="M15.5 8.8c1.7 1.8 1.7 4.6 0 6.4M18.3 6c3.3 3.4 3.3 8.6 0 12"/><path class="x" d="M16 9l6 6M22 9l-6 6"/></svg></button><button id="nfull" type="button" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></nav></header>
+
+<section id="room" aria-label="Room" hidden>
+  <div class="rtabs" role="group" aria-label="Show"><button type="button" data-tab="room">Room</button><button type="button" data-tab="car">My car</button></div>
+  <div class="rscroll">
+    <div class="rhead"><span>Room number</span><b id="rcode"></b><div><button id="rcopy" class="plain" type="button">Copy invite link</button><button id="rlock" class="plain" type="button" aria-pressed="false">Lock room</button></div></div>
+    <h2 id="rcount"></h2><ul id="rplayers"></ul>
+    <h2>Race</h2><p id="rwho" class="note"></p><div id="rcfg"></div>
+  </div>
+  <div class="ract"><p id="rnote" role="status"></p><button id="rstart" class="big" type="button" data-sfx="go">Start the race</button><button id="rready" class="big" type="button" data-sfx="join" aria-pressed="false">I'm ready</button><button id="rleave" class="plain" type="button" data-sfx="leave">Leave room</button></div>
+</section>
+
+<dialog id="donline" class="glass" aria-labelledby="dot"><button class="x" type="button" data-close data-sfx="back" aria-label="Close">×</button><h2 id="dot">Multiplayer</h2>
+  <div class="yes"><label class="fld"><span>Your name</span><input id="pname" maxlength="14" autocomplete="nickname" spellcheck="false" placeholder="Driver"></label>
+  <div class="two"><form id="fjoin"><h3>Join a room</h3><p>Type the six digits your friend sees.</p><input id="pcode" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="000 000" aria-label="Room number"><button id="bjoin" class="big" type="submit" data-sfx="next">Join room</button></form>
+  <div><h3>Start your own</h3><p>You get a random room number to share. You pick the circuit and start the race.</p><button id="bmake" class="big" type="button" data-sfx="next">Create a room</button></div></div><p id="oerr" class="err" role="alert"></p></div>
+  <div class="no"><p>Online rooms run on the public site.</p><a class="big" href="https://hydgp.pages.dev" target="_blank" rel="noopener">Open hydgp.pages.dev</a></div>
+</dialog>
+
+<dialog id="dphone" class="glass" aria-labelledby="dpt"><button class="x" type="button" data-close data-sfx="back" aria-label="Close">×</button><h2 id="dpt">Phone controller</h2>
+  <div class="dhere yes"><p class="lead">Is the race on another screen?</p><p>Open Phone controller on that screen, then scan its code with this phone.</p><a class="big" href="./connect#scan" data-sfx="next">Scan QR</a></div>
+  <div class="yes" id="pwait"><div class="qr"><div id="qr" role="img" aria-label="Code to scan with your phone"></div></div><div class="how"><p class="lead">Scan this with your phone's camera.</p><p>Or open <b id="purl">hydgp.pages.dev/connect</b> on the phone and type</p><b id="pcodebig"></b><p id="ptime"></p><button id="pnew" class="plain" type="button" data-sfx="tap">New code</button></div></div>
+  <div class="yes" id="plinked" hidden><p class="lead" id="pstat"></p><p id="pvia"></p><div class="btns"><button class="big" type="button" data-close data-sfx="next">Drive with it</button><button id="pcut" class="plain" type="button" data-sfx="leave">Disconnect phone</button></div></div>
+  <div class="no"><p>The phone controller runs on the public site.</p><a class="big" href="https://hydgp.pages.dev" target="_blank" rel="noopener">Open hydgp.pages.dev</a></div>
+</dialog>
+
+<div id="curtain" aria-hidden="true"></div>
+<div id="toast" class="glass" role="status"></div><div id="netbar" class="glass" role="status"></div><div id="tags" aria-hidden="true"></div>
+
+
+<style>
+#load.bad div{display:none}#load.bad p{max-width:36ch}
+</style>
+<div id="load" class="off" role="status"><p id="loadmsg">Waking up the pit crew</p><div><i id="bar"></i></div></div>
+
+<style>
+#hud{display:none;position:fixed;inset:0;z-index:5;pointer-events:none;font-family:var(--head);font-weight:800;text-shadow:0 1px 3px rgba(0,0,0,.55);font-variant-numeric:tabular-nums}
+#hud.on{display:block}
+#visor{display:none;position:absolute;inset:0;background:radial-gradient(ellipse 78% 62% at 50% 47%,transparent 92%,rgba(8,6,6,.75) 98%,#070505 103%)}
+#visor.on{display:block}
+#left{position:absolute;left:20px;top:18px;width:196px}
+#stand{display:flex;align-items:stretch;background:var(--glass);border-top:3px solid var(--brass)}#pos{font-size:58px;font-weight:900;line-height:1;padding:5px 0 0 12px}#field{font-size:24px;line-height:1;align-self:flex-end;padding:0 0 9px 2px;color:var(--dim)}#pos:empty,#field:empty{display:none}
+#lapn{margin-left:auto;align-self:center;padding:3px 12px 0;font-size:22px;line-height:1.05;text-align:right}
+#tower{list-style:none;margin:3px 0 0;padding:0;background:var(--glass);font-size:18px;line-height:1}
+#tower.solo{display:none}
+#tower li{display:grid;grid-template-columns:26px 4px 1fr auto;gap:8px;align-items:center;height:24px;padding:0 9px 0 0;box-shadow:inset 0 -1px 0 rgba(255,255,255,.06)}#tower b{text-align:center;height:100%;line-height:25px;background:rgba(255,255,255,.08)}#tower i{height:15px}#tower small{font:700 13px/1 var(--head);color:var(--dim);margin-left:5px}#tower em{font-style:normal;font-weight:700;font-size:16px;color:#d3d9dc}
+#tower .me{background:var(--white);color:#0b0e14;text-shadow:none}#tower .me b{background:var(--brass);color:#fff}#tower .me em,#tower .me small{color:#454d5a}
+#tower .gain b{animation:gain 1.8s}#tower .loss b{animation:loss 1.8s}@keyframes gain{0%,60%{background:#17a35f;color:#fff}}@keyframes loss{0%,60%{background:#c22a17;color:#fff}}
+#times{position:absolute;top:18px;left:50%;transform:translateX(-50%);display:flex;align-items:stretch;background:var(--glass);border-top:3px solid rgba(255,255,255,.85)}
+#times div{padding:6px 16px 4px;text-align:left;min-width:112px}#times div+div{box-shadow:inset 1px 0 0 rgba(255,255,255,.13)}#times small{display:block;font:500 13px/1.1 var(--text);color:var(--dim)}#times b{font-size:25px;line-height:1.1;color:#dfe4ec}#times #time{font-size:33px;line-height:1;color:#fff}#times div:first-child{min-width:138px}
+#delta{position:absolute;top:92px;left:50%;transform:translateX(-50%);min-width:92px;text-align:center;padding:3px 12px 1px;font-size:27px;line-height:1.1;background:var(--glass);border-bottom:3px solid currentColor}#delta:empty{display:none}#delta.up{color:var(--green)}#delta.dn{color:#ff7a5e}
+#right{position:absolute;right:18px;top:16px;text-align:right}
+#right b{display:block;font-size:26px;line-height:1}#camname{display:inline-block;margin-top:4px;font-size:19px;color:var(--white)}
+#camname.pop{animation:pop 1.6s}@keyframes pop{0%,55%{color:var(--brass);transform:scale(1.18)}100%{transform:none}}
+#right p{margin:8px 0 0;font-size:19px}#right p span{color:var(--dim);font-weight:700}
+#mini{position:absolute;left:14px;bottom:14px;width:240px;height:auto;overflow:visible}#mini path{fill:none;stroke-linejoin:round}#mapback{stroke:rgba(10,4,4,.7);stroke-width:9}#mapline{stroke:var(--white);stroke-width:3.4}#mapstart{stroke:var(--brass);stroke-width:3}#dots circle{stroke:#fff;stroke-width:1.1}#dots .me{stroke:var(--red);stroke-width:3}
+#dash{position:absolute;right:22px;bottom:18px;width:256px;height:268px}
+#dial{position:absolute;inset:0 0 auto;width:256px;height:256px;overflow:visible}#dial path{fill:none}#dial .disc{fill:rgba(7,10,15,.66)}#dial .trk{stroke:rgba(255,255,255,.13);stroke-width:9}#dial .redz{stroke:rgba(255,59,36,.45);stroke-width:9}#rarc{stroke:#fff;stroke-width:9}#dial .tk{stroke:rgba(255,255,255,.7);stroke-width:1.3}#dial .tk.r{stroke:var(--red)}#dial text{fill:#e4e8ee;font:700 15px/1 var(--head);text-anchor:middle}#dial text.r{fill:#ff6a55}#needle{stroke:var(--red);stroke-width:4}#dial .btrk{stroke:rgba(255,255,255,.10);stroke-width:4}#batt{stroke:#ff6a3c;stroke-width:4}#batt.go{stroke:#ff6a3c}.shift #rarc{stroke:var(--red)}
+#gear{position:absolute;left:0;right:0;top:66px;text-align:center;font-size:92px;font-weight:900;line-height:.9}.shift #gear{color:var(--red)}
+#kmh{position:absolute;left:0;right:0;top:150px;text-align:center;font-size:58px;font-weight:900;line-height:.95}#dash small{position:absolute;left:0;right:0;top:205px;text-align:center;font:500 13px/1 var(--text);color:var(--dim)}
+#ped{position:absolute;left:78px;right:78px;top:226px;display:flex;gap:5px;height:6px}#ped i{flex:1;background:rgba(255,255,255,.14);display:flex}#ped u{flex:1;transform:scaleX(0)}#brk{transform-origin:right;background:var(--red)}#thr{transform-origin:left;background:var(--green)}
+#flags{position:absolute;left:0;right:0;bottom:0;display:flex;gap:5px;justify-content:center}#flags span{padding:5px 10px 3px;font-size:17px;line-height:1;background:rgba(7,10,15,.78);color:rgba(255,255,255,.5);text-shadow:none}#wing.ready{color:var(--white)!important;box-shadow:inset 0 -2px 0 var(--green)}#wing.on{background:var(--green)!important;color:#1a2204!important}#over.on{background:#ff6a3c!important;color:#2a0014!important}
+#radio{position:absolute;left:50%;bottom:26px;transform:translate(-50%,14px);max-width:min(460px,calc(100vw - 620px));min-width:260px;padding:9px 16px 9px;background:rgba(11,14,20,.92);border-left:5px solid var(--brass);opacity:0;transition:.25s;text-shadow:none}#radio.on{opacity:1;transform:translate(-50%,0)}#who{font-size:18px;color:var(--brass);line-height:1}#msg{font:500 17px/1.3 var(--text)}
+#chits{position:absolute;right:18px;top:156px;display:grid;gap:7px;justify-items:end}.chit{padding:8px 14px 7px;background:#f7f8fa;color:#12151b;text-shadow:none;font-size:21px;line-height:1;transform:rotate(-1.2deg);animation:chit .3s;transition:.45s;display:flex;gap:16px}.chit i{font-style:normal;color:#b3121f}.chit.out{opacity:0;transform:translateX(40px)}@keyframes chit{from{transform:translateX(80px)}}
+#lamps{position:absolute;top:19%;left:50%;transform:translateX(-50%);display:flex;gap:12px;padding:12px 16px;background:rgba(10,6,6,.86);opacity:0;transition:opacity .2s}#lamps.on{opacity:1}#lamps i{width:36px;height:36px;border-radius:50%;background:#2c0f0c}#lamps .lit{background:#ff2a17;box-shadow:0 0 22px #ff2a17}
+#goo{position:absolute;top:18%;left:50%;transform:translateX(-50%);font-size:92px;font-weight:900;line-height:1;opacity:0;transition:opacity .4s}#goo.on{opacity:1;transition:none}
+#bpause{pointer-events:auto;position:absolute;right:18px;top:84px;min-height:32px;padding:3px 10px 1px;background:rgba(11,14,20,.6);font:700 17px/1 var(--head)}#bpause:hover{background:var(--maroon)}
+#views{display:none;position:absolute;right:18px;top:126px;width:min(330px,70vw);max-height:62vh;overflow:auto;pointer-events:auto;grid-template-columns:1fr 1fr;gap:4px;padding:6px;background:rgba(11,14,20,.92)}#views.on{display:grid}[data-cam]{min-height:42px;padding:4px 8px;text-align:left;font:700 17px/1.05 var(--head);background:rgba(255,255,255,.08);text-shadow:none;border-radius:2px}[data-cam]:hover{background:rgba(255,255,255,.18)}[data-cam][aria-pressed=true]{background:#fff;color:#0b0e14}#camname{pointer-events:auto;cursor:pointer}
+@media(max-width:1000px){#left{width:158px;left:14px;top:14px}#pos{font-size:44px}#lapn{font-size:19px;padding-inline:6px 9px}#tower em{display:none}#times{left:auto;right:18px;transform:none;top:14px}#times .opt{display:none}#right{top:74px}#delta{left:auto;right:18px;transform:none;top:214px}#bpause{top:140px}#chits{top:214px}#goo{white-space:nowrap;font-size:clamp(48px,13vw,92px)}#lamps{gap:9px;padding:9px 12px}#lamps i{width:28px;height:28px}}
+@media(max-width:640px){#tower li:nth-child(n+8):not(.me){display:none}}
+@media(max-height:560px){#views{top:54px;right:14px;max-height:calc(100vh - 66px);grid-template-columns:1fr 1fr 1fr;width:min(480px,70vw);z-index:3}#left{top:10px}#stand{height:44px}#pos{font-size:38px}#field{font-size:18px}#tower li{height:20px}#tower li:nth-child(n+6):not(.me){display:none}#times{top:10px}#right{display:none}#bpause{top:10px;right:196px}#lamps,#goo{top:24%}#chits{top:66px}#delta{top:62px}}
+</style>
+<section id="hud" aria-label="Race display">
+  <div id="deck"></div>
+  <div id="visor"></div>
+  <div id="left"><div id="stand"><span id="pos"></span><span id="field"></span><span id="lapn">Lap 1</span></div><ol id="tower"></ol></div>
+  <div id="times"><div><small>This lap</small><b id="time">0:00.000</b></div><div class="opt"><small>Last lap</small><b id="last">–:––.–––</b></div><div class="opt"><small>Your best</small><b id="best">–:––.–––</b></div></div>
+  <span id="delta"></span>
+  <div id="right"><b id="corner"></b><span id="camname">Chase near</span></div>
+  <button id="bpause" type="button">Pause</button>
+  
+  <div id="lamps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div id="goo">Go, go, go!</div>
+  <svg id="mini" viewBox="0 0 240 140" aria-hidden="true"><path id="mapback"/><path id="mapline"/><path id="mapstart"/><g id="dots"></g></svg>
+  <div id="radio" aria-live="polite"><div id="who"></div><div id="msg"></div></div>
+  <div id="dash"><svg id="dial" viewBox="-128 -128 256 256" aria-hidden="true"></svg><div id="gear">N</div><div id="kmh">0</div><small>km/h</small><div id="ped"><i><u id="brk"></u></i><i><u id="thr"></u></i></div><div id="flags"><span id="over">Overtake</span><span id="wing">Wings</span></div></div>
+  <div id="views"></div>
+</section>
+
+<style>
+#pause{inset:0;background:rgba(6,8,12,.62)}#pause>div{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100% - 24px));padding:22px 26px;background:#0f131b;border-top:4px solid var(--brass)}#pause>div{max-height:calc(100% - 20px);overflow:auto}#pviews{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}#pause #pviews button{margin:0;width:auto}#pause h2{font-size:48px}#pause p{color:var(--dim);margin:8px 0 18px}#pause button{display:block;width:100%;margin-top:10px}
+#result{inset:0;overflow-y:auto;background:rgba(6,8,12,.55)}
+#result>div{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);width:min(920px,calc(100% - 32px));margin:max(4vh,16px) auto;background:#f7f8fa;color:#12151b;box-shadow:0 24px 70px rgba(0,0,0,.5)}
+.inv{padding:30px 30px 28px}.inv h2{font-size:clamp(34px,5vw,50px);line-height:.98}.inv>p{margin:8px 0 0;color:#5a6270}
+#rstats{display:grid;grid-template-columns:1fr 1fr;gap:22px 24px;margin:26px 0 0;padding-top:22px;border-top:2px solid #12151b}#rstats span{display:block;font-size:14px;color:#5a6270}#rstats b{font:800 32px/1 var(--head);font-variant-numeric:tabular-nums}
+.inv ul{list-style:none;margin:0;padding:10px 0;border-block:2px solid #12151b}.inv li{display:flex;justify-content:space-between;gap:16px;padding:5px 0}.inv li b{font:700 20px/1.2 var(--head);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tot{display:flex;justify-content:space-between;align-items:baseline;padding-top:10px;font:900 34px/1 var(--head)}.tot b{color:#b3121f}
+.stand{padding:30px 26px;background:var(--maroon);color:var(--white)}.stand h2{font-size:30px}.stand ol{list-style:none;margin:12px 0 20px;padding:0}.stand li{display:grid;grid-template-columns:30px 1fr;gap:8px;padding:3px 8px;font:700 19px/1.25 var(--head)}.stand li b{color:var(--brass)}.stand .me{background:var(--white);color:#0b0e14}.stand button{width:100%;margin-top:10px}
+@media(max-width:760px){#result>div{grid-template-columns:minmax(0,1fr)}.inv,.stand{padding:22px 18px}}
+</style>
+<style>
+/* film scenes: bars top and bottom, one title, a skip button */
+#film{display:none;position:fixed;inset:0;z-index:7;pointer-events:none}.film #film{display:block}.film.result #film{display:none}
+#film::before,#film::after{content:"";position:absolute;left:0;right:0;height:7vh;background:#000}#film::before{top:0}#film::after{bottom:0}
+#ftitle{position:absolute;left:max(4vw,18px);bottom:calc(7vh + 22px);max-width:min(900px,72vw);padding-left:16px;border-left:6px solid var(--brass);opacity:0;transform:translateX(-14px);transition:.45s;text-shadow:0 2px 12px rgba(0,0,0,.6)}#ftitle.on{opacity:1;transform:none}#ft{display:block;font:900 clamp(38px,6.4vw,88px)/.92 var(--head)}#fs{display:block;font:500 clamp(15px,1.7vw,21px)/1.35 var(--text)}
+#skip{pointer-events:auto;position:absolute;z-index:2;right:max(3vw,16px);bottom:max(calc(7vh + 18px),18px);min-height:48px;padding:6px 22px 4px;background:rgba(11,14,20,.78);border:1.5px solid rgba(255,255,255,.65);border-radius:2px;font:800 22px/1 var(--head);color:#fff}#skip:hover{background:#fff;color:#0b0e14}
+#introvid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+.film #hud>*:not(#radio){display:none!important}.film #hud #radio{top:calc(7vh + 16px);bottom:auto;left:50%;max-width:min(560px,88vw)}
+@media(max-width:640px){#ftitle{bottom:calc(7vh + 84px);max-width:86vw}}@media(max-height:560px){#ft{font-size:34px}#fs{font-size:14px}#ftitle{bottom:calc(7vh + 10px)}#skip{bottom:calc(7vh + 10px);min-height:44px}}
+</style>
+<section id="film" aria-label="Film scene"><video id="introvid" playsinline hidden></video><div id="ftitle"><b id="ft"></b><span id="fs"></span></div><button id="skip" type="button">Skip intro</button></section>
+
+<section id="pause"><div><h2 id="ptitle">Paused</h2><p id="pbill"></p><button id="resume" class="big" type="button">Keep driving</button><button id="restart" class="plain" type="button">Restart</button><h3>View</h3><div id="pviews"></div><div class="row phone"><span>Steer with</span><div class="seg"><button type="button" data-set="ctl" data-v="slide">Wheel</button><button type="button" data-set="ctl" data-v="btn">Arrows</button><button type="button" data-set="ctl" data-v="tilt">Tilt</button></div></div><div class="row phone"><span>Control size</span><div class="seg"><button type="button" data-set="size" data-v="small">Small</button><button type="button" data-set="size" data-v="medium">Medium</button><button type="button" data-set="size" data-v="large">Large</button></div></div><label class="row"><span>Steering</span><input type="range" data-range="sens" min=".6" max="1.7" step=".05" aria-label="Steering sensitivity"></label><label class="row"><span>View width</span><input type="range" data-range="fov" min=".75" max="1.3" step=".05"></label><button id="pend" class="plain" type="button" data-sfx="leave" hidden>End the race for everyone</button><button id="quit" class="plain" data-sfx="leave" type="button">Back to the garage</button></div></section>
+<section id="result"><div><div class="inv"><h2 id="rhead"></h2><p id="rmeta"></p><div id="rstats"></div></div><div class="stand"><h2>Finishing order</h2><ol id="rlist"></ol><button id="again" class="big" data-sfx="go" type="button">Race again</button><button id="back" class="plain" data-sfx="back" type="button">Back to the garage</button></div></div></section>
+<link rel="stylesheet" href="./css/ui.css">
+<link rel="stylesheet" href="./css/look.css">
+<link rel="stylesheet" href="./css/deck.css">
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phone controller, Hyderabad GP</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0c0e0f"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="robots" content="noindex">
+<link rel="icon" href="./img/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./vendor/fonts/fonts.css">
+<link rel="stylesheet" href="./css/connect.css">
+<link rel="stylesheet" href="./css/deck.css">
+<link rel="preload" href="./img/wheel.webp" as="image">
+</head>
+<body>
+<main id="join">
+  <h1>Phone controller</h1>
+  <p>On the big screen, open Phone controller. Then scan the code it shows.</p>
+  <button class="big" id="bscan" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5M7 12h10"/></svg>Scan QR</button>
+  <form id="f"><label for="code">Or type the code</label><input id="code" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC 234"><button class="plain" id="bgo" type="submit">Connect</button></form>
+  <p id="err" role="alert"></p>
+  <button class="plain" id="bshot" type="button" hidden>Take a photo of the code</button><input id="shot" type="file" accept="image/*" capture="environment" hidden>
+</main>
+<div id="scan" hidden><video id="cam" playsinline muted autoplay></video><div class="frame"></div><p id="shint" role="status">Point the camera at the code on the big screen</p><button class="plain" id="bstop" type="button">Type the code instead</button></div>
+
+<div id="rig" hidden>
+  <div id="deck"></div>
+  <section id="menu"><div id="pad4"><button type="button" data-nav="up" aria-label="Up"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button><button type="button" data-nav="left" aria-label="Left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" data-nav="right" aria-label="Right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><button type="button" data-nav="down" aria-label="Down"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button></div><div id="mtext"><h2></h2><p></p><button id="bset" type="button" class="plain">Controller setup</button></div><div id="okb"><button type="button" class="big" data-nav="ok">OK</button><button type="button" class="plain" data-nav="back">Back</button></div></section>
+  <button id="bskip" type="button" class="big" data-once="pause">Skip</button>
+  <div id="over" role="status"></div>
+  <section id="setup" hidden><div><h2>Controller setup</h2><div class="r"><span>Steering</span><div class="seg"><button type="button" data-steer="slide">Wheel</button><button type="button" data-steer="btn">Arrows</button><button type="button" data-steer="tilt">Tilt phone</button></div></div><div class="r"><span>Size</span><div class="seg"><button type="button" data-size="small">Small</button><button type="button" data-size="medium">Medium</button><button type="button" data-size="large">Large</button></div></div><div class="r"><span>Sensitivity</span><input type="range" id="sens" min=".6" max="1.7" step=".05"></div><div class="r"><span>Gas</span><div class="seg"><button type="button" data-auto="0">Pedal</button><button type="button" data-auto="1">Automatic</button></div></div><div class="r"><span>Vibration</span><div class="seg"><button type="button" data-vib="1">On</button><button type="button" data-vib="0">Off</button></div></div><div class="btns"><button type="button" class="plain" id="bcenter">Set straight ahead</button><button type="button" class="plain" id="bfull">Full screen</button><button type="button" class="plain" id="bcut" data-sfx="leave">Disconnect</button><button type="button" class="big" id="bdone">Done</button></div></div></section>
+</div>
+<script type="module" src="./js/connect.js"></script>
+</body>
+</html>

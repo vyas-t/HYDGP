@@ -1,0 +1,12 @@
+// Button sounds, all made from recordings: metal, glass and wood taps, a gearshift, an engine. See snd/CREDITS.txt.
+const N = ['tap', 'pick', 'back', 'over', 'lamp', 'go', 'next', 'join', 'leave', 'err', 'link'], GAIN = { over: .35, tap: .8, pick: .75 }; let ctx = null, raw = null, buf = {}, out = null, lastOver = 0; export const sfx = { on: true };
+const get = () => raw ||= Promise.all(N.map(n => fetch(`./snd/ui/${n}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(n)).then(b => [n, b]).catch(() => null)));
+export async function wake() { if (ctx) { if (ctx.state !== 'running') ctx.resume?.(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ctx = new A({ latencyHint: 'interactive' }); ctx.resume?.(); out = ctx.createGain(); out.gain.value = .9; out.connect(ctx.destination); for (const x of await get()) if (x) ctx.decodeAudioData(x[1].slice(0)).then(b => { buf[x[0]] = b; if (want === x[0] && performance.now() - wantT < 500) play(want); }).catch(() => { }); }
+let want = '', wantT = 0; export function play(n, rate = 1) { if (!sfx.on) return; if (!ctx || !buf[n]) { want = n; wantT = performance.now(); return; } want = ''; const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf[n]; s.playbackRate.value = rate * (.97 + Math.random() * .06); g.gain.value = GAIN[n] ?? .9; s.connect(g).connect(out); s.start(); sfx.last = n; sfx.count = (sfx.count || 0) + 1; }
+// every button on the page sounds, including ones added later. data-sfx picks another sound, data-sfx="" none
+export function wire(root = document) {
+  get(); for (const t of ['pointerdown', 'keydown', 'touchend']) addEventListener(t, wake, { capture: true, passive: true }); const B = 'button,summary,a[href],[role=button],[role=switch]';
+  root.addEventListener('click', e => { const b = e.target.closest?.(B); if (!b) return; wake(); if (b.disabled || b.getAttribute('aria-disabled') === 'true') { play('err'); return; } const s = b.dataset.sfx ?? (b.closest('.seg,#maps,#cars,#views,#pviews') ? 'pick' : 'tap'); if (s) play(s); }, true);
+  root.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const b = e.target.closest?.(B); if (!b || b.contains(e.relatedTarget) || b.disabled || performance.now() - lastOver < 45) return; lastOver = performance.now(); if (buf.over) play('over'); }, true);
+  root.addEventListener('change', e => { if (e.target.matches?.('input[type=range]')) play('pick'); }, true);
+}

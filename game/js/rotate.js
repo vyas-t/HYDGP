@@ -1,0 +1,7 @@
+// Phones have to be held sideways. Until then this covers everything.
+const upright = matchMedia('(orientation:portrait)'), hand = matchMedia('(pointer:coarse)');
+export function sideways(need, on) {
+  const r = document.createElement('div'); r.id = 'rotate'; r.setAttribute('role', 'alertdialog'); r.setAttribute('aria-label', 'Turn your phone sideways'); r.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true"><path class="arc" d="M37 10.500A19 19 0 0 1 43 24M43.200 18.500 43 24.300 37.500 23"/><path class="arc" d="M11 37.500A19 19 0 0 1 5 24M4.800 29.500 5 23.700 10.500 25"/><g class="ph"><rect x="16" y="10.500" width="16" height="27" rx="2.600"/><path d="M22.500 34.500h3"/></g></svg><h2>Turn your phone sideways</h2><p>Racing only works in landscape. If the picture stays upright, switch off rotation lock.</p><button type="button">Turn it for me</button>'; document.body.append(r);
+  const b = r.querySelector('button'); b.hidden = !(screen.orientation?.lock && document.documentElement.requestFullscreen); b.onclick = async () => { try { await document.documentElement.requestFullscreen(); await screen.orientation.lock('landscape'); } catch { b.hidden = true; } };
+  let was = null; const see = () => { const v = upright.matches && hand.matches && need(); r.style.display = v ? 'grid' : 'none'; document.body.classList.toggle('upright', v); if (v !== was) { was = v; on?.(v); } }; upright.addEventListener('change', see); addEventListener('resize', see); see(); return see;
+}

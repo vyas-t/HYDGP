@@ -1,0 +1,32 @@
+// Cars that somebody else is driving, somewhere else. Their last known state is carried forward to now, and corrections are eased in.
+import { Car, SPEC } from './physics.js';
+import { clamp, damp, noise } from './util.js';
+export const REC = 28, HEAD = 8; const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), i16 = v => clamp(Math.round(v), -32767, 32767), i8 = v => clamp(Math.round(v), -127, 127), u8 = v => clamp(Math.round(v), 0, 255);
+export const idOf = k => +k.slice(1) + (k[0] === 'b' ? 100 : 0), keyOf = id => id >= 100 ? 'b' + (id - 100) : 'p' + id;
+export function pack(list, L, race, ms) {
+  const b = new ArrayBuffer(HEAD + REC * list.length), v = new DataView(b); v.setUint8(0, 1); v.setUint8(2, list.length); v.setUint8(3, race & 255); v.setInt32(4, Math.round(ms), true);
+  list.forEach((e, i) => { const c = e.car, o = HEAD + i * REC; v.setUint8(o, idOf(e.k)); v.setUint8(o + 1, (c.aero > .5 ? 1 : 0) | (c.boosting ? 2 : 0) | (e.done ? 4 : 0)); v.setFloat32(o + 2, e.lap * L + c.p.s, true); v.setFloat32(o + 6, c.x, true); v.setFloat32(o + 10, c.z, true); v.setInt16(o + 14, i16(wrap(c.yaw) * 1e4), true); v.setInt16(o + 16, i16(c.vx * 100), true); v.setInt16(o + 18, i16(c.vy * 100), true); v.setInt16(o + 20, i16(c.r * 5000), true); v.setInt8(o + 22, i8(c.steer * 200)); v.setUint8(o + 23, u8(c.thr * 255)); v.setUint8(o + 24, u8(c.brk * 255)); v.setUint8(o + 25, u8(c.rpm / 60)); v.setUint8(o + 26, u8(c.batt * 255)); v.setInt8(o + 27, i8(c.ax * 2)); }); return b;
+}
+export function unpack(b) {
+  if (b.byteLength < HEAD + REC || (b.byteLength - HEAD) % REC) return null; const v = new DataView(b); if (v.getUint8(0) !== 1) return null; const out = { from: v.getUint8(1), race: v.getUint8(3), ms: v.getInt32(4, true), cars: [] };
+  for (let o = HEAD; o < b.byteLength; o += REC) { const f = v.getUint8(o + 1); out.cars.push({ k: keyOf(v.getUint8(o)), aero: f & 1, boost: !!(f & 2), prog: v.getFloat32(o + 2, true), x: v.getFloat32(o + 6, true), z: v.getFloat32(o + 10, true), yaw: v.getInt16(o + 14, true) / 1e4, vx: v.getInt16(o + 16, true) / 100, vy: v.getInt16(o + 18, true) / 100, r: v.getInt16(o + 20, true) / 5000, steer: v.getInt8(o + 22) / 200, thr: v.getUint8(o + 23) / 255, brk: v.getUint8(o + 24) / 255, rpm: v.getUint8(o + 25) * 60, batt: v.getUint8(o + 26) / 255, ax: v.getInt8(o + 27) / 2 }); } return out;
+}
+const run = (b, dt, age) => { if (age < .35 && b.vx + b.ax * dt > 0) b.vx += b.ax * dt; b.r *= 1 - .7 * dt; if (age > .7) { const k = Math.exp(-2.4 * dt); b.vx *= k; b.vy *= k; b.r *= k; } const s = Math.sin(b.yaw), c = Math.cos(b.yaw); b.x += (s * b.vx + c * b.vy) * dt; b.z += (c * b.vx - s * b.vy) * dt; b.yaw += b.r * dt; b.prog += b.vx * dt; };
+
+export class NetCar extends Car {
+  reset(s, lat, v = 0) { this.b = null; super.reset(s, lat, v); this.net = true; this.age = 99; this.got = 0; this.e = { x: 0, z: 0, yaw: 0 }; this.b = { x: this.x, z: this.z, yaw: this.yaw, vx: v, vy: 0, r: 0, ax: 0, prog: null }; this.in = { steer: 0, thr: 0, brk: 0, rpm: SPEC.idle, aero: 0 }; }
+  // d: what arrived, age: how many seconds old it is
+  take(d, age) { if (this.sent !== undefined && d.ms < this.sent) return; this.sent = d.ms; age = clamp(age, 0, 1); const n = { x: d.x, z: d.z, yaw: d.yaw, vx: d.vx, vy: d.vy, r: d.r, ax: d.ax, prog: d.prog }; for (let t = 0; t < age; t += 1 / 60) run(n, Math.min(1 / 60, age - t), t); const ex = this.x - n.x, ez = this.z - n.z; if (this.got && Math.hypot(ex, ez) < 15) { this.e.x = ex; this.e.z = ez; this.e.yaw = wrap(this.yaw - n.yaw); } else this.e = { x: 0, z: 0, yaw: 0 }; this.b = n; this.age = age; this.got++; this.in = d; this.batt = d.batt; this.boosting = d.boost; }
+  get stale() { return this.age > 1; }
+  lapOf(L) { return this.b?.prog == null ? -1 : Math.round((this.b.prog - this.p.s) / L); }
+  step(dt, inp) {
+    if (!this.b) return super.step(dt, inp); const b = this.b, e = this.e, d = this.in, T = this.T; this.t += dt; this.age += dt; run(b, dt, this.age); const k = Math.exp(-7 * dt); e.x *= k; e.z *= k; e.yaw *= k;
+    this.x = b.x + e.x; this.z = b.z + e.z; this.yaw = b.yaw + e.yaw; this.vx = b.vx; this.vy = b.vy; this.r = b.r; const v = this.v = Math.hypot(b.vx, b.vy), sn = Math.sin(this.yaw), cs = Math.cos(this.yaw); this.kmh = v * 3.6;
+    this.steer = damp(this.steer, d.steer, 14, dt); this.sIn = clamp(this.steer * 3, -1, 1); this.thr = damp(this.thr, d.thr, 14, dt); this.brk = damp(this.brk, d.brk, 14, dt); this.rpm = damp(this.rpm, d.rpm, 16, dt); this.aero = damp(this.aero, d.aero, 11, dt); this.ax = damp(this.ax, b.ax, 12, dt); this.ay = damp(this.ay, b.vx * b.r, 12, dt);
+    this.p = T.probe(this.x, this.z, this.hint, this.p); this.hint = this.p.i; let off = 0, i = 0; for (const [px, pz] of [[.81, SPEC.a], [-.81, SPEC.a], [.76, -SPEC.b], [-.76, -SPEC.b]]) { const w = this.w[i], x = this.x + cs * px + sn * pz, z = this.z - sn * px + cs * pz; T.probe(x, z, w.hint ?? this.hint, w.o); w.hint = w.o.i; w.surf = w.o.surf; w.g = w.o.y; w.wx = x; w.wz = z; if (w.surf !== 'road' && w.surf !== 'kerb') off++; w.slip = damp(w.slip, clamp((Math.abs(Math.atan2(b.vy, Math.max(v, 6))) - .09) * 7), 12, dt); w.heat = clamp(w.heat + dt * ((i < 2 ? .62 : .42) * this.brk * clamp(v / 60) - (.10 + .22 * clamp(v / 80)) * w.heat), .02, 1); this.wsp[i] = b.vx; this.spin[i] = (this.spin[i] + b.vx / .357 * dt) % (Math.PI * 200); i++; } this.off = off;
+    const [f1, f2, r1, r2] = this.w.map(w => w.g); this.gp = damp(this.gp, Math.atan2((f1 + f2 - r1 - r2) / 2, 3.4), 40, dt); this.gr = damp(this.gr, Math.atan2((f2 + r2 - f1 - r1) / 2, 1.57), 40, dt); const gy = (f1 + f2 + r1 + r2) / 4; this.y = this.y === undefined ? gy : damp(this.y, gy, 60, dt);
+    this.heave = damp(this.heave, -.020 * clamp(v * v / 5200) + noise(this.p.s * .21, 1.7) * .004 * clamp(v / 60), 14, dt); this.pit = damp(this.pit, clamp(-this.ax * .00055, -.020, .024), 10, dt); this.rol = damp(this.rol, clamp(this.ay * .00062, -.024, .024), 10, dt);
+  }
+}
+// hand a car over: from the network to this browser's own physics
+export function own(n, T) { const c = new Car(T); c.reset(n.p.s, n.p.lat, Math.max(0, n.vx)); for (const k of ['x', 'z', 'yaw', 'vx', 'vy', 'r', 'thr', 'brk', 'rpm', 'batt', 'aero', 'steer', 'sIn', 'y', 'gp', 'gr']) c[k] = n[k]; c.assist = { tc: 1, abs: 1, stab: 1, auto: true, wings: true }; const k = Math.abs(n.vx) * 3.6; c.gear = 1 + SPEC.gears.findIndex(g => k < g * .94); if (c.gear < 1) c.gear = 8; c.step(1e-4, {}); return c; }
