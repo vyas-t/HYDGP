@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="./vendor/fonts/fonts.css">
 <link rel="stylesheet" href="./css/connect.css">
 <link rel="stylesheet" href="./css/deck.css">
+<link rel="stylesheet" href="./css/pit.css">
 <link rel="preload" href="./img/wheel.webp" as="image">
 </head>
 <body>
@@ -26,6 +27,7 @@
   <div id="deck"></div>
   <section id="menu"><div id="pad4"><button type="button" data-nav="up" aria-label="Up"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button><button type="button" data-nav="left" aria-label="Left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" data-nav="right" aria-label="Right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><button type="button" data-nav="down" aria-label="Down"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button></div><div id="mtext"><h2></h2><p></p><button id="bset" type="button" class="plain">Controller setup</button></div><div id="okb"><button type="button" class="big" data-nav="ok">OK</button><button type="button" class="plain" data-nav="back">Back</button></div></section>
   <button id="bskip" type="button" class="big" data-once="pause">Skip</button>
+  <div id="pitask" role="dialog" aria-label="Pit stop?" hidden><span>Pit stop?</span><button id="pgo" type="button">Pit stop</button><button id="pno" type="button">Skip</button><i id="pbar"></i></div>
   <div id="over" role="status"></div>
   <section id="setup" hidden><div><h2>Controller setup</h2><div class="r"><span>Steering</span><div class="seg"><button type="button" data-steer="slide">Wheel</button><button type="button" data-steer="btn">Arrows</button><button type="button" data-steer="tilt">Tilt phone</button></div></div><div class="r"><span>Size</span><div class="seg"><button type="button" data-size="small">Small</button><button type="button" data-size="medium">Medium</button><button type="button" data-size="large">Large</button></div></div><div class="r"><span>Sensitivity</span><input type="range" id="sens" min=".6" max="1.7" step=".05"></div><div class="r"><span>Gas</span><div class="seg"><button type="button" data-auto="0">Pedal</button><button type="button" data-auto="1">Automatic</button></div></div><div class="r"><span>Vibration</span><div class="seg"><button type="button" data-vib="1">On</button><button type="button" data-vib="0">Off</button></div></div><div class="btns"><button type="button" class="plain" id="bcenter">Set straight ahead</button><button type="button" class="plain" id="bfull">Full screen</button><button type="button" class="plain" id="bcut" data-sfx="leave">Disconnect</button><button type="button" class="big" id="bdone">Done</button></div></div></section>
 </div>

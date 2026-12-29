@@ -169,6 +169,8 @@ input[type=range]{width:100%;height:44px;accent-color:var(--brass);background:no
   <div id="radio" aria-live="polite"><div id="who"></div><div id="msg"></div></div>
   <div id="dash"><svg id="dial" viewBox="-128 -128 256 256" aria-hidden="true"></svg><div id="gear">N</div><div id="kmh">0</div><small>km/h</small><div id="ped"><i><u id="brk"></u></i><i><u id="thr"></u></i></div><div id="flags"><span id="over">Overtake</span><span id="wing">Wings</span></div></div>
   <div id="views"></div>
+  <div id="pitask" role="dialog" aria-label="Pit stop?" hidden><span>Pit stop for fresh tyres?</span><button id="pgo" type="button">Pit stop<kbd>B</kbd></button><button id="pno" type="button">Skip<kbd>X</kbd></button><i id="pbar"></i></div>
+  <div id="pittime"><small>Pit stop</small><b id="pitsec">0.0</b><em>s</em></div>
 </section>
 
 <style>
@@ -199,6 +201,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--brass);background:no
 <link rel="stylesheet" href="./css/ui.css">
 <link rel="stylesheet" href="./css/look.css">
 <link rel="stylesheet" href="./css/deck.css">
+<link rel="stylesheet" href="./css/pit.css">
 <script type="module" src="./js/main.js"></script>
 </body>
 </html>

@@ -26,6 +26,7 @@ Plain JavaScript modules, no framework and no build step. [three.js](https://thr
 | Circuits | `maps.js`, `track.js` | Each circuit is plain data: centre line, height, banking, kerbs, run-off, walls and water. Physics and drawing both read it. |
 | Driving | `physics.js` | Two-axle tyre model with load, downforce, slip and combined grip, at 240 steps a second. |
 | Rivals | `rivals.js` | Computer drivers follow the racing line, look for a way past and avoid running into others. They drive the same car model as you. |
+| Pit stop | `pit.js` | The question around half distance, the scene in the pits, and extra grip on fresh tyres until the finish. Laps on fresh tyres don't count as best laps. |
 | Car | `car.js`, `livery.js` | The open-wheel car and the artwork of the seven teams, drawn in code. |
 | World | `world.js`, `city.js`, `nature.js`, `props.js`, `street.js`, `landmarks.js`, `kit.js` | Ground, buildings, trees, grandstands, pit lane, trackside details and the Hyderabad landmarks. |
 | Light and weather | `sky.js`, `shadows.js`, `reflect.js`, `weather.js`, `post.js`, `fx.js` | Sky, sun shadows, reflections, rain, final image, smoke and sparks. |

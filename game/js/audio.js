@@ -1,6 +1,6 @@
 // Sound from recordings: engine loops at eight speeds, tyres, kerbs, gravel, wind, crowd, crashes. See snd/CREDITS.txt.
 import { clamp, lerp, damp } from './util.js';
-const ENG = [3, 4, 5, 6, 7, 8, 9, 10].map(n => ({ f: 'eng' + n, q: n * 4000 / 3 })), FILES = [...ENG.map(e => e.f), 'skid', 'wind', 'crowd', 'kerb', 'gravel', 'turbo', 'hit1', 'hit2', 'horn', 'shift', 'cheer', 'crackers', 'boom1', 'boom2'];
+const ENG = [3, 4, 5, 6, 7, 8, 9, 10].map(n => ({ f: 'eng' + n, q: n * 4000 / 3 })), FILES = [...ENG.map(e => e.f), 'skid', 'wind', 'crowd', 'kerb', 'gravel', 'turbo', 'hit1', 'hit2', 'horn', 'shift', 'cheer', 'crackers', 'boom1', 'boom2', 'gun1', 'gun2', 'clank'];
 export class Sound {
   constructor() { this.on = true; this.vol = .9; this.ready = false; this.spool = 0; this.B = {}; }
   // fetched early, decoded after the first click, because browsers keep sound off until then

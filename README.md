@@ -26,6 +26,7 @@ Race one of 14 cars through the neon night, past Charminar, around Hussain Sagar
 - **Your phone as the controller.** Scan a QR code and steer with your thumbs or by tilting.
 - **Two ways to drive:** Easy with driving aids, or Realistic with manual gears and wings.
 - **Night races** under floodlights and neon, plus day, golden hour, sunset and noon.
+- **An optional pit stop**, once per race. Fresh tyres cost you a few seconds in the pits and give you more grip to the finish.
 - **Dry, wet and changing weather.**
 - **Fifteen cameras**, including cockpit, helmet and helicopter views.
 - **Recorded sounds** for engines, tyres and crowd, plus an announcer with 243 lines and a Hyderabadi sense of humour.
@@ -49,6 +50,8 @@ The pictures show the game's circuit screens.
 | ![The field at HITEC City](docs/screenshots/race-hitec.jpg) | ![Choosing a car in the garage](docs/screenshots/garage.jpg) |
 | ![Racing at Hussain Sagar](docs/screenshots/race-sagar.jpg) | ![Racing on a phone](docs/screenshots/phone.jpg) |
 
+![Pit stop](docs/screenshots/pit-stop.jpg)
+
 ## Controls
 
 | Action | Keyboard | Gamepad |
@@ -61,6 +64,7 @@ The pictures show the game's circuit screens.
 | Look back | V | B |
 | Gear up and down (Realistic) | E and Q | Right and left bumper |
 | Open the wings (Realistic) | F | X |
+| Pit stop: yes or skip | B or X | |
 | Back on track | R | |
 | Horn | H | |
 | Sound on or off | M | |

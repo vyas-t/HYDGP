@@ -25,7 +25,7 @@ The full list of authors, with what was changed, is in [game/snd/CREDITS.txt](ga
 | `crackers.wav` | ramagochi and klankbeeld (CC BY), daveincamas (CC0), Freesound | CC BY |
 | `boom1.wav`, `boom2.wav` | matucha, Freesound | CC BY |
 | `ui/*.mp3` | Kenney "Impact Sounds" (CC0), with the engine and gearshift recordings above | CC BY |
-| `wind.wav`, `crowd.wav`, `hit*.wav`, `horn.wav`, `cheer.wav` | OpenGameArt; AlaskaRobotics, Freesound | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `wind.wav`, `crowd.wav`, `hit*.wav`, `horn.wav`, `cheer.wav`, `gun*.wav`, `clank.wav` | OpenGameArt; AlaskaRobotics, sevenbsb and Bibow, Freesound | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 
 All of these were edited: trimmed, layered or made into loops.
 

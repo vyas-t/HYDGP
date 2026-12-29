@@ -13,7 +13,7 @@ const J = [[0, .93, 0], [0, 1.08, 0], [0, 1.50, 0], [.185, 1.395, -.01], [.355, 
 const RU = [new V3(.17, -.22, 0).normalize(), new V3(-.17, -.22, 0).normalize()], RF = [new V3(.145, -.20, .02).normalize(), new V3(-.145, -.20, .02).normalize()];
 // pose: upper arm and forearm directions (left, right), leg angles, lean, twist, head, lift
 const N0 = () => ({ a: [.14, -1, .04, .02, -1, .28, -.14, -1, .04, -.02, -1, .28], l: [0, 0, 0, 0], lean: 0, tw: 0, hp: 0, hy: 0, dy: 0, roll: 0 });
-const ACT = {
+export const ACT = {
   idle(o, t) { o.hy = .25 * Math.sin(t * .7); o.lean = .02 * Math.sin(t * 1.3); },
   run(o, t) { const s = Math.sin(t * 15.5), c = Math.cos(t * 15.5); o.a = [.20, -.8, -.65 * s, -.05, -.05 + .3 * -s, .9, -.20, -.8, .65 * s, .05, -.05 + .3 * s, .9]; o.l = [-.85 * s, .35 + .85 * Math.max(0, c), .85 * s, .35 + .85 * Math.max(0, -c)]; o.lean = .20; o.dy = .05 * Math.abs(c) - .04; },
   cheer(o, t) { const k = t * 8.4, h = Math.max(0, Math.sin(k)), p = Math.sin(k + .6) * .16; o.a = [.50, .85 + p, .12, .02, 1, .16 - p, -.50, .85 + p, .12, -.02, 1, .16 - p]; o.dy = h * h * .24; const b = Math.max(0, -Math.sin(k)) * .38; o.l = [-b, b * 2, -b, b * 2]; o.dy -= b * .13; o.hp = -.16; },
@@ -27,8 +27,8 @@ const ACT = {
   hold(o, t) { o.a = [.30, -.85, .32, -.52, .22, .82, -.30, -.85, .32, .52, .22, .82]; o.hy = .22 * Math.sin(t * .8); },
   spray(o, t) { const s = Math.sin(t * 27) * .10; o.a = [.30, -.62 + s, .62, -.46, .50 + s, .82, -.30, -.72 + s, .52, .40, .30 + s, .88]; o.lean = -.12; o.tw = .50 * Math.sin(t * 1.9); o.dy = .02 * Math.sin(t * 13); }
 };
-class Troupe {
-  constructor(max) {
+export class Troupe {
+  constructor(max, mesh = ART.team) {
     this.max = max; this.P = []; this.data = new Float32Array(max * NB * 3 * 4); this.tex = new THREE.DataTexture(this.data, NB * 3, max, THREE.RGBAFormat, THREE.FloatType); this.tex.needsUpdate = true; this.root = new THREE.Group(); const uni = { uniforms: { tB: { value: this.tex }, tAd: { value: null } } }; this.uni = uni.uniforms;
     const bone = 'attribute vec2 aB; attribute float aW, aT, aI; attribute vec3 aC, aD; attribute vec4 aE; varying float vT; varying vec3 vO, vC1, vC2; varying vec4 vE; uniform highp sampler2D tB; mat4 bm(float b){ ivec2 q = ivec2(int(b + .5) * 3, int(aI + .5)); vec4 x = texelFetch(tB, q, 0), y = texelFetch(tB, q + ivec2(1, 0), 0), z = texelFetch(tB, q + ivec2(2, 0), 0); return mat4(x.x, y.x, z.x, 0., x.y, y.y, z.y, 0., x.z, y.z, z.z, 0., x.w, y.w, z.w, 1.); } mat4 bmx(){ return bm(aB.x) * (1. - aW) + bm(aB.y) * aW; }';
     const vert = 'transformed = (bmx() * vec4(position, 1.)).xyz; vT = aT; vO = position; vC1 = aC; vC2 = aD; vE = aE;';
@@ -42,7 +42,7 @@ class Troupe {
         if (k > 1.5 && k < 2.5) c *= .86 + .3 * fo.b; diffuseColor.rgb = c;`,
       rough: 'float kk = floor(vT + .5); roughnessFactor = kk < .5 ? .80 : kk < 2.5 ? .52 : kk < 3.5 ? .5 : kk < 4.5 ? (vE.z > .5 ? .14 : .8) : kk < 5.5 ? .7 : .25;' });
     this.dm = patch(new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }), { ...uni, vPars: bone, vert, key: 'troupe-shadow' });
-    this.sets = [0, 1].map(k => { const g = new THREE.InstancedBufferGeometry(), s = ART.team[k]; for (const a in s.attributes) g.setAttribute(a, s.attributes[a]); const at = (n, w) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(max * w), w); g.setAttribute(n, a); return a; }; const o = { g, aI: at('aI', 1), aC: at('aC', 3), aD: at('aD', 3), aE: at('aE', 4) }; g.instanceCount = 0; o.m = new THREE.Mesh(g, this.mat); o.m.frustumCulled = false; o.m.userData.dm = this.dm; o.m.layers.enable(1); this.root.add(o.m); return o; });
+    this.sets = [0, 1].map(k => { const g = new THREE.InstancedBufferGeometry(), s = mesh[k]; for (const a in s.attributes) g.setAttribute(a, s.attributes[a]); const at = (n, w) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(max * w), w); g.setAttribute(n, a); return a; }; const o = { g, aI: at('aI', 1), aC: at('aC', 3), aD: at('aD', 3), aE: at('aE', 4) }; g.instanceCount = 0; o.m = new THREE.Mesh(g, this.mat); o.m.frustumCulled = false; o.m.userData.dm = this.dm; o.m.layers.enable(1); this.root.add(o.m); return o; });
   }
   cast(list) {                    // who is on stage
     this.P = list.slice(0, this.max); const n = [0, 0]; this.P.forEach((p, i) => { p.i = i; p.o = N0(); p.w = N0(); p.B = J.map(() => new THREE.Matrix4()); p.r ??= Math.random(); p.fresh = true; const k = p.helmet ? 1 : 0, s = this.sets[k], j = n[k]++; s.aI.setX(j, i); s.aC.setXYZ(j, p.a.r, p.a.g, p.a.b); s.aD.setXYZ(j, p.b.r, p.b.g, p.b.b); s.aE.setXYZW(j, Math.floor(p.r * 4.99) + .5 * 0, p.ad ?? 16, k, 0); }); this.sets.forEach((s, k) => { s.g.instanceCount = n[k]; s.m.visible = n[k] > 0; for (const a of [s.aI, s.aC, s.aD, s.aE]) a.needsUpdate = true; });
@@ -63,7 +63,7 @@ class Troupe {
 
 // ---------------------------------------------------------------- fireworks, crackers and confetti
 const NL = 9000, NC = 720;
-class Sparks {
+export class Sparks {
   constructor() { const g = this.g = new THREE.BufferGeometry(); this.p = new THREE.BufferAttribute(new Float32Array(NL * 6), 3).setUsage(THREE.DynamicDrawUsage); this.c = new THREE.BufferAttribute(new Float32Array(NL * 6), 3).setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', this.p); g.setAttribute('color', this.c); this.m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.ZeroFactor, depthWrite: false })); this.m.frustumCulled = false; this.m.renderOrder = 21; this.L = []; }
   add(x, y, z, vx, vy, vz, c, life, drag = 1.3, len = .055, g = 5.5, white = 0) { if (this.L.length < NL) this.L.push({ x, y, z, vx, vy, vz, c, life, t: 0, drag, len, g, white }); }
   burst(x, y, z, c, n = 150, v = 21, c2) { for (let i = 0; i < n; i++) { const u = Math.random() * 2 - 1, a = Math.random() * TAU, r = Math.sqrt(1 - u * u), s = v * (.86 + .14 * Math.random()); this.add(x, y, z, Math.cos(a) * r * s, u * s, Math.sin(a) * r * s, c2 && i % 3 === 0 ? c2 : c, 1.5 + Math.random() * .8, 1.35, .085); } }

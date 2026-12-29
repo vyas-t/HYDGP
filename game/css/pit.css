@@ -1,0 +1,20 @@
+/* the question before the pit stop, and the clock during it */
+#pitask{position:absolute;z-index:6;left:50%;top:84px;transform:translateX(-50%);display:grid;grid-template-columns:auto auto auto;align-items:center;gap:8px;padding:8px 8px 11px 16px;border-radius:2px;border:1px solid var(--edge);background:linear-gradient(180deg,rgba(47,53,57,.80),rgba(16,18,20,.86));box-shadow:0 10px 26px rgba(0,0,0,.3);pointer-events:auto;overflow:hidden;white-space:nowrap}
+#pitask.in{animation:pitin .32s cubic-bezier(.2,.9,.3,1.15)}@keyframes pitin{from{opacity:0;transform:translate(-50%,-18px)}}
+#pitask span{font:700 21px/1 var(--head);margin-right:8px}
+#pitask button{min-height:44px;padding:3px 14px 1px;border-radius:2px;border:1px solid var(--edge);background:rgba(206,216,222,.14);color:#fff;font:800 21px/1 var(--head);display:flex;align-items:center;gap:10px;cursor:pointer;touch-action:manipulation}#pgo{background:#f63d1c!important;border-color:transparent!important}#pitask button:hover{border-color:#fff!important}
+#pitask kbd{font:700 14px/1 var(--text);padding:4px 7px 3px;border:1px solid rgba(255,255,255,.45);border-radius:2px;opacity:.9}
+#pbar{position:absolute;left:0;right:0;bottom:0;height:3px;background:#f63d1c;transform-origin:0 50%}
+#pittime{display:none;position:absolute;left:50%;bottom:34px;transform:translateX(-50%);align-items:baseline;gap:12px;padding:8px 22px 6px;border:1px solid var(--edge);border-radius:2px;background:linear-gradient(180deg,rgba(47,53,57,.72),rgba(16,18,20,.80))}
+#pittime small{font:700 22px/1 var(--head);color:#d3d9dc}#pittime b{font:300 56px/1 var(--text);font-variant-numeric:tabular-nums;letter-spacing:-.02em}#pittime em{font:300 28px/1 var(--text);margin-left:-8px;color:#d3d9dc}#pittime.end b{color:#b6e23a}
+.pitting #pittime{display:flex}.pitting #hud :is(#times,#delta,#mini,#dash,#right,#lamps,#goo,#views,#visor){display:none!important}.pitting #tags{opacity:0}
+.touch.pitting #deck{opacity:.12;transition:opacity .2s}
+.pause #pitask{display:none!important}
+#tags b.pit::after{content:"PIT";margin-left:8px;padding:2px 5px 0;background:#f63d1c;font-size:14px}
+.touch #pitask{top:calc(var(--sa,8px) + 40px);left:calc(50% + 24px);padding:5px 5px 8px 11px;gap:6px}.touch #pitask kbd{display:none}.touch #pitask span{font-size:16px;margin-right:4px}.touch #pitask button{min-height:44px;font-size:18px;padding-inline:16px}.touch #hud #radio{z-index:5}
+.touch #pittime{bottom:14px;padding:5px 16px 3px}.touch #pittime b{font-size:38px}.touch #pittime small{font-size:17px}.touch #pittime em{font-size:20px}
+@media(max-width:760px){#pitask{grid-template-columns:1fr 1fr}#pitask span{grid-column:1/-1;margin:3px 0 0}}
+.touch.pitq #radio{opacity:0!important}
+.pitting #hud #radio{opacity:0}
+#rig #pitask{top:max(8px,env(safe-area-inset-top));padding:6px 6px 9px 14px;font-family:var(--head)}#rig #pitask span{font-size:20px;margin:0 8px 0 0}#rig #pitask button{min-height:52px;padding-inline:24px;font-size:23px}
+#rig #pitask{background:linear-gradient(180deg,#3a4145,#16181a)}

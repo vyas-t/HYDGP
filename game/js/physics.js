@@ -37,7 +37,7 @@ export class Car {
     this.boosting = !!inp.boost && this.batt > .01 && thr > .5 && v > 12; const rf = this.rpm / S.max, curve = clamp(.52 + .95 * rf - .44 * rf * rf); let pw = S.power * curve + (this.boosting ? S.boost * (this.overtake ? 1.5 : 1) : 0); if (rpm > S.max * 1.008) pw = 0; if (this.shift > 0) pw *= .15;
     this.batt = clamp(this.batt + dt * ((brk > .1 && v > 15 ? 330e3 * brk : 0) + (thr < .05 && v > 25 ? 90e3 : 0) + 32e3 - (this.boosting ? S.boost * (this.overtake ? 1.5 : 3.0) : 0)) / S.store);
     const rev = brk > .1 && this.vx < 1.2 && !this.hold; let drive = thr * Math.min(pw / Math.max(Math.abs(this.vx), 9), 15500); if (this.vx > 97) drive *= .2;
-    let muf = S.mu * muF * (A.stab ? 1.02 : 1), mur = S.mu * (1.075 + .07 * clamp(A.stab)) * muR; const capR = mur * fzR, capF = muf * fzF;
+    let muf = S.mu * muF * (A.stab ? 1.02 : 1), mur = S.mu * (1.075 + .07 * clamp(A.stab)) * muR; if (this.fresh) { muf *= 1 + this.fresh; mur *= 1 + this.fresh; } const capR = mur * fzR, capF = muf * fzF;
     // ---- slip angles
     const over = v > 8 ? clamp((Math.abs(Math.atan2(this.vy - S.b * this.r, Math.max(this.vx, 3))) - .085) * 9) : 0, top = lerp(.35, .30, clamp(v / 30)), aLat = muf * (fzF + fzR) / m, dMax = Math.min(top, L * aLat / Math.max(v * v, 60) * .96 + .112) * (this.sens ? lerp(.94, 1.10, clamp((this.sens - .6) / 1)) : 1); let dl = this.sIn * dMax;
     const beta = v > 6 ? Math.atan2(this.vy - S.b * this.r, Math.max(this.vx, 3)) : 0; if (this.vx > 8) dl += A.stab * clamp(beta * (Math.abs(beta) > .05 ? .75 : .25), -.30, .30); this.steer = clamp(dl, -.42, .42);

@@ -11,3 +11,5 @@ boom1.wav, boom2.wav: "fireworks_2009_close" and "fireworks_2009_distant" by mat
 voice/*.mp3: announcer voice made with elevenlabs.io (voice "Nathaniel - Live Football Commentator"), free plan, for non-commercial use.
 ui/*.mp3: button sounds layered from "Impact Sounds" by Kenney (kenney.nl), CC0, together with the engine and gearshift recordings credited above.
 lobby.mp3: supplied by the owner of this game.
+gun1.wav, gun2.wav: "Air Impact Wrench" by sevenbsb, Freesound 349398. CC0. Trimmed.
+clank.wav: wrench on a concrete floor by Bibow, Freesound 426848. CC0. Trimmed.
