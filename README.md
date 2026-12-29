@@ -32,6 +32,7 @@ Race one of 14 cars through the neon night, past Charminar, around Hussain Sagar
 - **Your phone as the controller.** Scan a QR code and steer with your thumbs or by tilting.
 - **Two ways to drive:** Easy with driving aids, or Realistic with manual gears and wings.
 - **Night races** under floodlights and neon, plus day, golden hour, sunset and noon.
+- **Glowing arrows** on the barriers show which way every turn goes.
 - **Tyre wear and pit stops.** Every car loses grip lap by lap. Stop for fresh tyres, a full battery and a push out of the pits. In races of three laps or more, stop after lap 1 or be called in after lap 2.
 - **Race films:** an introduction before the start and a podium celebration after it.
 - **Automatic quality** that adjusts the graphics to keep the race smooth.
