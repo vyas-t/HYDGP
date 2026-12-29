@@ -10,7 +10,7 @@ The `game/` folder is a complete static site. Upload it to any web host. Everyth
 
 1. Run `npm install`, then sign in with `npx wrangler login`.
 2. Pick your own names. In `server/wrangler.jsonc` and `server/club/wrangler.jsonc` change `name` (the Workers). In `wrangler.jsonc` change `name` (the website) and set both `service` entries to your Workers' names.
-3. Replace `hydgp.pages.dev` with your own address in three files: `game/js/net.js` (the constant `SITE`, otherwise rooms and the phone controller stay switched off), `game/_headers` and `game/index.html`.
+3. Replace `hydgp.pages.dev` with your own address in three files: `game/js/net.js` (the constant `SITE`, otherwise rooms and the phone controller stay switched off), `game/_headers` and `game/index.html`. Do the same in `game/robots.txt`, `game/sitemap.xml`, `game/privacy.html` and `game/terms.html`, and remove the `google-site-verification` tag from `game/index.html`.
 4. Create the player database with `npx wrangler d1 create hydgp-club` and put the id it prints in `server/club/wrangler.jsonc`. Then create its tables: `npx wrangler d1 execute hydgp-club --remote --config server/club/wrangler.jsonc --file server/club/schema.sql`.
 5. Deploy both servers first: `npm run deploy:server` and `npm run deploy:club`.
 6. Deploy the website: `npm run deploy:site`. Wrangler offers to create the Pages project the first time.

@@ -10,7 +10,7 @@ const root = path.join(home, 'game');
 const club = path.join(home, 'server/club');
 const port = Number(process.argv[2] || process.env.PORT || 8788);
 
-const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', mp3: 'audio/mpeg', wav: 'audio/wav', webp: 'image/webp', svg: 'image/svg+xml', woff2: 'font/woff2', txt: 'text/plain; charset=utf-8' };
+const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', mp3: 'audio/mpeg', wav: 'audio/wav', webp: 'image/webp', jpg: 'image/jpeg', xml: 'application/xml', svg: 'image/svg+xml', woff2: 'font/woff2', txt: 'text/plain; charset=utf-8' };
 
 // game/_headers, in the format Cloudflare Pages reads
 const rules = [];
