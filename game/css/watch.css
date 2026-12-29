@@ -1,0 +1,25 @@
+/* Watching the race after your own finish */
+#watch{display:none;position:absolute;inset:0;--w:"Figtree","Segoe UI",system-ui,sans-serif;font-family:var(--w);text-shadow:none}
+.watching #watch{display:block}
+.watching #hud :is(#left,#times,#delta,#right,#flags,#ped,#gdot),.watching .touch-only,.watching #pviews,.watching #pause h3{display:none!important}
+.watching.touch #hud #deck>*:not(.d-map):not(.d-sys){display:none}
+#watch button{pointer-events:auto;border:0;color:#f3f6fa;cursor:pointer;font-family:inherit;touch-action:manipulation}
+#wlist{position:absolute;left:18px;top:18px;width:250px;max-height:calc(100% - 200px);overflow-y:auto;scrollbar-width:none;margin:0;padding:0;list-style:none;border:1px solid var(--edge);pointer-events:auto;overscroll-behavior:contain;background:linear-gradient(180deg,rgba(47,53,57,.74),rgba(16,18,20,.80))}
+#wlist button{display:grid;grid-template-columns:24px 4px 1fr auto;gap:9px;align-items:center;width:100%;min-height:30px;padding:0 10px 0 4px;background:none;text-align:left;font-size:14px;font-weight:600;border-radius:0;box-shadow:inset 0 -1px 0 rgba(255,255,255,.06)}
+#wlist button>b{text-align:center;font-weight:600;color:#d3d9dc}#wlist i{height:15px}#wlist span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#wlist em{font-style:normal;font-weight:500;font-size:13px;color:#d3d9dc;font-variant-numeric:tabular-nums}
+#wlist button:not(:disabled):hover{background:rgba(255,255,255,.12)}#wlist button[aria-pressed=true]{background:#f63d1c}#wlist button[aria-pressed=true]>*{color:#fff}#wlist button:disabled{cursor:default;opacity:1}#wlist .me{background:rgba(255,255,255,.13)}
+#wbar{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);display:flex;align-items:stretch;gap:1px;height:60px;white-space:nowrap}
+#wbar>*{background:linear-gradient(180deg,rgba(47,53,57,.82),rgba(16,18,20,.88));border-radius:0}
+#wbar button:hover{background:rgba(92,101,107,.92)}#wbar button:focus-visible,#wlist button:focus-visible{outline:2px solid #fff;outline-offset:-3px}
+#wprev,#wnext{width:56px;display:grid;place-items:center}#watch svg{width:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#wwho{width:216px;display:grid;align-content:center;justify-items:center;gap:4px}#wwho b{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:pre;font-size:18px;line-height:1.15;font-weight:700}#wwho span{font-size:13px;line-height:1;font-weight:500;color:#d3d9dc;font-variant-numeric:tabular-nums}
+#wcam{width:124px;display:grid;align-content:center;justify-items:center;gap:4px;margin-left:9px}#wcam small{font-size:12px;line-height:1;font-weight:500;color:#d3d9dc}#wcam b{font-size:16px;line-height:1.1;font-weight:700}
+#watch #wres{padding:0 22px;margin-left:9px;background:#f63d1c;font-size:16px;font-weight:700}#watch #wres:hover{background:#ff5636}#wres[hidden]{display:none}
+.watching:not(.touch) #hud #radio{bottom:100px}
+@media(max-width:1240px){.watching #hud #dash{display:none}}
+@media(max-width:1000px){.watching #mini{display:none}#wlist{width:210px}}
+@media(max-width:760px){#wbar{height:52px;bottom:14px}#wprev,#wnext{width:46px}#wwho{width:150px}#wwho b{font-size:15px;max-width:142px}#wcam{width:96px;margin-left:4px}#wcam b{font-size:13px}#watch #wres{padding:0 12px;margin-left:4px;font-size:14px}}
+@media(max-height:560px){#wlist{top:10px;left:calc(12px + env(safe-area-inset-left));width:196px;max-height:calc(100% - 92px)}#wlist button{font-size:13px;gap:7px}#wbar{bottom:calc(10px + env(safe-area-inset-bottom)*.6);height:54px}.watching:not(.touch) #hud #radio{bottom:76px}}
+/* on a phone the map moves beside the list, and only Pause and reactions stay from the driving controls */
+.touch #wlist button{min-height:34px}.watching.touch #hud .d-map{left:calc(var(--u)*6 + 200px);top:0}.watching.touch #toast{bottom:78px}
+.film #watch,.result #watch{display:none!important}

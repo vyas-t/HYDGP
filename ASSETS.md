@@ -7,6 +7,7 @@ The [MIT licence](LICENSE) covers the code only. If you reuse this project, chec
 | Files | What it is | Terms |
 | --- | --- | --- |
 | `game/snd/lobby.mp3` | Lobby song, AI-generated, supplied by the owner of this project | All rights reserved |
+| `game/img/home*.webp` | Opening picture, supplied by the owner of this project | All rights reserved |
 | `game/img/<circuit>*.webp` | Pictures of the five circuits, supplied by the owner of this project | All rights reserved |
 | `game/mdl/people0.webp`, `people1.webp` | Grandstand crowd, stitched from those circuit pictures | All rights reserved |
 | `game/snd/voice/*.mp3` | Announcer, made with [elevenlabs.io](https://elevenlabs.io) on a free plan (voice "Nathaniel - Live Football Commentator") | Non-commercial use only, with the credit "Voices by elevenlabs.io" |

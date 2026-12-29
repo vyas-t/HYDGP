@@ -32,9 +32,9 @@ Plain JavaScript modules, no framework and no build step. [three.js](https://thr
 | Car | `car.js`, `livery.js` | The open-wheel car and the artwork of the seven teams, drawn in code. |
 | World | `world.js`, `city.js`, `nature.js`, `props.js`, `street.js`, `landmarks.js`, `kit.js` | Ground, buildings, trees, grandstands, pit lane, trackside details and the Hyderabad landmarks. |
 | Light and weather | `sky.js`, `shadows.js`, `reflect.js`, `weather.js`, `post.js`, `fx.js` | Sky, sun shadows, reflections, rain, final image, smoke and sparks. |
-| Cameras and films | `cameras.js`, `show.js` | Driving cameras, the film before a race and the celebration after it. |
+| Cameras and films | `cameras.js`, `show.js`, `spectate.js` | Driving cameras, watching the others after you finish, the film before a race and the celebration after it. |
 | Sound | `audio.js`, `voice.js`, `sfx.js` | Engine loops at eight speeds, surfaces, crowd, announcer and buttons. The announcer watches the race and avoids repeating lines. |
-| Screens | `front.js`, `lobby.js`, `main.js`, `rotate.js` | Front page, lobby, garage, race flow and settings. |
+| Screens | `town.js` (opening screen), `menu.js`, `front.js`, `lobby.js`, `main.js`, `rotate.js` | Front page, lobby, garage, race flow and settings. |
 | Championship and ghost | `champ.js`, `ghost.js` | Five rounds with points, and a see-through car that repeats your best lap or a friend's. |
 | Own car | `design.js`, `designer.js` | A design is one short string of numbers, so it can be saved, checked and sent to a room. |
 | Online | `net.js`, `online.js`, `netcar.js`, `react.js` | Rooms, the shared race, other people's cars and quick reactions. |

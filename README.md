@@ -25,6 +25,7 @@ Race one of 14 cars through the neon night, past Charminar, around Hussain Sagar
 - **Championship:** all five circuits in a row, with points and a champion. Alone or in a room.
 - **Design your own car** with your choice of colours, pattern, finish and sponsors.
 - **Leaderboards, levels and a daily challenge.** Unlock helmets and titles as you drive.
+- **Guided tour** for new players, and **watch the others** after you finish.
 - **Friends** to compare with, and a **ghost car** to chase: your own best lap or a friend's.
 - **Optional Google sign-in** keeps your progress on more than one device. Guests can play everything, and the game never sees your email address.
 - **Online rooms** for up to eight players. The host picks the circuit, laps, light and weather. Computer cars fill the grid. Tease the others with quick reactions such as "Side ivvu mama!"
@@ -46,13 +47,15 @@ Race one of 14 cars through the neon night, past Charminar, around Hussain Sagar
 | ![Durgam Cheruvu](docs/screenshots/circuit-durgam.jpg) | **Durgam Cheruvu** | 4.7 km | Glass towers around the secret lake. |
 | ![Golconda Fort](docs/screenshots/circuit-golconda.jpg) | **Golconda Fort** | 5.0 km | Around the old fort, from Clap Corner to Cannon Curve. |
 
-The pictures show the game's circuit screens.
+The circuit pictures were taken in an earlier version, so the buttons around them look a little different now.
 
 ## Screenshots
 
+![Opening screen](docs/screenshots/home.jpg)
+
 | | |
 | --- | --- |
-| ![The field at HITEC City](docs/screenshots/race-hitec.jpg) | ![Choosing a car in the garage](docs/screenshots/garage.jpg) |
+| ![The field at HITEC City](docs/screenshots/race-hitec.jpg) | ![Opening screen on a phone](docs/screenshots/home-phone.jpg) |
 | ![Racing at Hussain Sagar](docs/screenshots/race-sagar.jpg) | ![Racing on a phone](docs/screenshots/phone.jpg) |
 
 ![Pit stop](docs/screenshots/pit-stop.jpg)

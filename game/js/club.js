@@ -47,6 +47,7 @@ export class Club {
   // your button in the top bar
   chip() { const p = this.p, b = $('nme'); b.innerHTML = p ? `${helmet(p.helmet, this.team)}<b></b><em>${p.lv}</em><i></i>` : `${helmet('white')}<b></b><i></i>`; b.querySelector('b').textContent = p ? p.name : 'Profile'; b.classList.toggle('ping', !!this.asks); $('nday').classList.toggle('ping', LIVE && !!p && !this.dailyMs); }
   get team() { return this.G.opt.car; }
+  face() { return LIVE ? helmet(this.p ? this.p.helmet : 'team', this.team) : ''; }
   async refresh() { this.seen = Date.now(); try { const m = await this.api('me'); Object.assign(this, { daily: m.daily, ends: m.ends - m.now + Date.now(), skew: m.now - Date.now(), canSign: m.google, asks: m.asks || 0, dailyMs: m.dailyMs || 0 }); this.chip(); for (const i of m.invites || []) if (this.lastInv !== i.id + i.at) { this.lastInv = i.id + i.at; this.invited(i); } if (m.me?.look && !keep('kbp-car')) this.G.applyLook?.(m.me.look); else if (m.me && !m.me.look && keep('kbp-car')) this.look(); return m; } catch { return null; } }
   // when the page opens
   async open() {

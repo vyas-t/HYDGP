@@ -44,6 +44,8 @@ export const champ = {
   grid() { const S = this.S, day = rng(S.seed + this.raceNo * 7919 + 13), yr = rng(S.seed), team = Array.from({ length: CARS.length / 2 }, () => yr()), own = CARS.map(() => yr()); const f = CARS.map((c, i) => team[c.team] * .55 + own[i] * .45 + day() * .55); return CARS.map((_, i) => i).sort((a, b) => f[b] - f[a]); },
   get raceNo() { return this.no ?? this.round; },
   record(list) { if (!this.on || this.round !== this.no) return; this.S.res.push(list.map(e => e.def.idx)); this.write(); if (this.round >= N) this.tell(this.mine(), false); },
+  // the others were watched to the end: their places are the real ones now, yours stays
+  amend(list) { if (!this.on || this.S?.res.length !== this.no + 1) return; this.S.res[this.no] = list.map(e => e.def.idx); this.write(); },
   tell(T, room) { const pos = T.findIndex(e => e.me) + 1; if (pos) dispatchEvent(new CustomEvent('hydgp', { detail: { t: 'champ', pos, n: T.length, room } })); },
   leave() { if (!this.on) return; this.on = this.final = this.crowning = false; this.G.free(); },
   // ---------------------------------------------------------------- the panel

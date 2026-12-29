@@ -1,4 +1,4 @@
-Sounds in Kill Bill Pitstop
+Sounds in Hyderabad GP
 eng*.wav, turbo.wav: engine and turbo loops by CryHam (Stunt Rally 3), made with Engine Simulator by Ange Yaghi; turbo from "fuchslienshroud" by shimsewn. CC-BY 4.0. Edited into loops.
 skid.wav: "Car tire squeal skid loop" by Tom Haigh (audible-edge), submitted by qubodup, OpenGameArt. CC-BY 3.0. Edited.
 kerb.wav, gravel.wav: built from "hit with dirt spray" by Halleck, Freesound. CC-BY 4.0.
