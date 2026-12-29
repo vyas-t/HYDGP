@@ -12,7 +12,7 @@ const game = path.join(home, 'game');
 const read = f => fs.readFileSync(path.join(home, f), 'utf8');
 const problems = [];
 
-const scripts = [...fs.readdirSync(path.join(game, 'js')).filter(f => f.endsWith('.js')).map(f => 'game/js/' + f), 'server/worker.js', 'server/site.js'];
+const scripts = [...fs.readdirSync(path.join(game, 'js')).filter(f => f.endsWith('.js')).map(f => 'game/js/' + f), 'server/worker.js', 'server/site.js', 'server/club/worker.js', 'server/club/limits.js', 'server/club/clubdata.js'];
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hydgp-'));
 for (const f of scripts) {
   const copy = path.join(tmp, 'x.mjs');
@@ -31,6 +31,8 @@ for (const page of fs.readdirSync(game).filter(f => f.endsWith('.html'))) {
 for (const id of JSON.parse(read('game/snd/voice/list.json'))) {
   if (!fs.existsSync(path.join(game, 'snd/voice', id + '.mp3'))) problems.push('missing announcer line: ' + id);
 }
+
+if (read('game/js/clubdata.js') !== read('server/club/clubdata.js')) problems.push('game/js/clubdata.js and server/club/clubdata.js must be the same');
 
 const map = /<script type="importmap">([\s\S]*?)<\/script>/.exec(read('game/index.html'))[1];
 const hash = 'sha256-' + createHash('sha256').update(map).digest('base64');

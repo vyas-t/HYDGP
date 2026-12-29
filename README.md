@@ -22,7 +22,12 @@ Race one of 14 cars through the neon night, past Charminar, around Hussain Sagar
 - **Five Hyderabad circuits**, each with its own landmarks, corners and grandstands.
 - **Seven teams with two cars each**, from Tollywood Racing to Dum Biryani Express. All made up, like the sponsors on the walls.
 - **13 rivals** that follow the racing line, look for a way past and drive the same car model as you. Three levels: Sleepy, Normal and Mass.
-- **Online rooms** for up to eight players. The host picks the circuit, laps, light and weather. Computer cars fill the grid.
+- **Championship:** all five circuits in a row, with points and a champion. Alone or in a room.
+- **Design your own car** with your choice of colours, pattern, finish and sponsors.
+- **Leaderboards, levels and a daily challenge.** Unlock helmets and titles as you drive.
+- **Friends** to compare with, and a **ghost car** to chase: your own best lap or a friend's.
+- **Optional Google sign-in** keeps your progress on more than one device. Guests can play everything, and the game never sees your email address.
+- **Online rooms** for up to eight players. The host picks the circuit, laps, light and weather. Computer cars fill the grid. Tease the others with quick reactions such as "Side ivvu mama!"
 - **Your phone as the controller.** Scan a QR code and steer with your thumbs or by tilting.
 - **Two ways to drive:** Easy with driving aids, or Realistic with manual gears and wings.
 - **Night races** under floodlights and neon, plus day, golden hour, sunset and noon.
@@ -65,6 +70,7 @@ The pictures show the game's circuit screens.
 | Gear up and down (Realistic) | E and Q | Right and left bumper |
 | Open the wings (Realistic) | F | X |
 | Pit stop: yes or skip | B or X | |
+| Quick reaction in a room | T, then 1 to 8 | |
 | Back on track | R | |
 | Horn | H | |
 | Sound on or off | M | |
@@ -87,13 +93,13 @@ npm install
 npm start
 ```
 
-Then open <http://127.0.0.1:8788>. Online rooms work here too, between tabs on the same computer.
+Then open <http://127.0.0.1:8788>. Online rooms, profiles and leaderboards work here too, with an empty database that is gone when you stop.
 
 | Command | What it does |
 | --- | --- |
-| `npm start` | Runs the entire site locally, with the live server |
+| `npm start` | Runs the entire site locally, with its servers |
 | `npm run check` | Checks that every script parses and every file is there |
-| `npm test` | Tests the online rooms and the phone link |
+| `npm test` | Tests the rooms, championship, phone link, profiles and leaderboards |
 | `npm run build` | Puts the website together in `dist/` |
 
 To host your own copy, follow [docs/DEPLOY.md](docs/DEPLOY.md).
@@ -106,14 +112,15 @@ To host your own copy, follow [docs/DEPLOY.md](docs/DEPLOY.md).
 | Driving | Its own tyre and downforce model, at 240 steps a second |
 | Models | Shapes built in code, plus models made and shaded with [Blender](https://www.blender.org) scripts |
 | Online | Cloudflare Workers and Durable Objects over WebSockets |
+| Profiles | A Cloudflare Worker with a D1 database |
 | Phone link | WebRTC, with the server as a fallback |
 
 ```text
 game/      the game, exactly as served on the website
-server/    online rooms and phone link (Cloudflare Worker)
+server/    rooms and phone link, and profiles in server/club/ (Cloudflare Workers)
 blender/   scripts that made the models
 scripts/   local server, checks and website build
-test/      tests for the live server
+test/      tests for the servers
 docs/      how it works, how to deploy, screenshots
 ```
 

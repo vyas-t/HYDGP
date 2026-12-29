@@ -1,0 +1,14 @@
+// Player profiles, leaderboards, daily challenge, friends and Google sign-in. See docs/DEPLOY.md.
+{
+  "name": "hydgp-club",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  // `npx wrangler d1 create hydgp-club` prints the id of your own database
+  "d1_databases": [{ "binding": "DB", "database_name": "hydgp-club", "database_id": "YOUR_DATABASE_ID" }],
+  // GOOGLE_ID, your Google client ID, turns the sign-in button on. Set it in the Cloudflare dashboard.
+  "keep_vars": true,
+  // once a day: clears old boards, sessions and guests who never came back
+  "triggers": { "crons": ["17 21 * * *"] }
+}

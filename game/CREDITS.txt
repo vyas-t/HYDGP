@@ -6,4 +6,5 @@ Sounds: see snd/CREDITS.txt
 Fonts: Anybody, Saira, Saira Extra Condensed, Baloo Tammudu 2, SIL Open Font License, vendor/fonts/LICENSES.txt
 QR codes: QR Code Generator for JavaScript, Copyright (c) 2009 Kazuhiko Arase, MIT licence, http://www.opensource.org/licenses/mit-license.php. QR Code is a registered trademark of DENSO WAVE INCORPORATED.
 QR reading: jsQR, Apache License 2.0, vendor/jsqr-LICENSE.txt
+Flags: flag-icons, Copyright (c) 2013 Panayiotis Lipiridis, MIT licence, vendor/flags-LICENSE.txt
 All teams, drivers and sponsors in the game are made up.

@@ -1,4 +1,4 @@
-// The whole site on this machine: static files, front door and live server, as on Cloudflare.
+// The whole site on this machine: static files, front door, live server and player server with an empty database, as on Cloudflare.
 // usage: npm start [port]      FAST=1 shortens the server's waiting times for the tests
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 import fs from 'node:fs';
@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const home = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const root = path.join(home, 'game');
+const club = path.join(home, 'server/club');
 const port = Number(process.argv[2] || process.env.PORT || 8788);
 
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', mp3: 'audio/mpeg', wav: 'audio/wav', webp: 'image/webp', svg: 'image/svg+xml', woff2: 'font/woff2', txt: 'text/plain; charset=utf-8' };
@@ -45,9 +46,12 @@ if (process.env.FAST) {
 const mf = new Miniflare(convertV4MiniflareOptions({
   port, host: '127.0.0.1',
   workers: [
-    { name: 'site', modules: true, scriptPath: path.join(home, 'server/site.js'), compatibilityDate: '2026-10-01', serviceBindings: { LIVE: 'live', ASSETS: assets } },
+    { name: 'site', modules: true, scriptPath: path.join(home, 'server/site.js'), compatibilityDate: '2026-10-01', serviceBindings: { LIVE: 'live', CLUB: 'club', ASSETS: assets } },
+    { name: 'club', modules: ['worker.js', 'limits.js', 'clubdata.js'].map(f => ({ type: 'ESModule', path: path.join(club, f) })), modulesRoot: club, compatibilityDate: '2026-10-01', d1Databases: ['DB'], bindings: process.env.GOOGLE_ID ? { GOOGLE_ID: process.env.GOOGLE_ID } : {} },
     { name: 'live', modules: true, script: live, compatibilityDate: '2026-10-01', durableObjects: { ROOMS: { className: 'Room', useSQLite: true }, PADS: { className: 'Pad', useSQLite: true } } }
   ]
 }));
+const db = await mf.getD1Database('DB', 'club');
+for (const line of fs.readFileSync(path.join(club, 'schema.sql'), 'utf8').split(';\n')) if (line.trim()) await db.prepare(line).run();
 console.log('HYDGP is running at ' + await mf.ready);
 for (const s of ['SIGTERM', 'SIGINT']) process.on(s, async () => { await mf.dispose(); process.exit(0); });

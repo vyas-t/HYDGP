@@ -7,6 +7,8 @@ const ABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ', GRACE = 45e3, INTRO = 11500, LIG
 const rnd = n => { const lim = Math.floor(2 ** 32 / n) * n, a = new Uint32Array(1); do crypto.getRandomValues(a); while (a[0] >= lim); return a[0] % n; };
 const secret = () => { const a = crypto.getRandomValues(new Uint8Array(18)); return btoa(String.fromCharCode(...a)).replace(/[+/=]/g, c => ({ '+': '-', '/': '_', '=': '' })[c]); };
 const roomCode = () => String(100000 + rnd(900000)), padCode = () => Array.from({ length: 6 }, () => ABC[rnd(ABC.length)]).join('');
+// a car design is a short row of numbers. What they mean is checked by every browser that shows it
+const cleanLook = v => typeof v === 'string' && /^1(\.\d{1,3}){11}$/.test(v) && v.length <= 40 ? v : '';
 const str = (v, n) => typeof v === 'string' && v.length <= n ? v : '', int = (v, a, b, d) => Number.isInteger(v) && v >= a && v <= b ? v : d;
 const cleanName = v => { let s = str(v, 200).normalize('NFKC').replace(/[^\p{L}\p{M}\p{N} _.\-]/gu, '').replace(/\p{M}{3,}/gu, '').replace(/\s+/g, ' ').trim(); return [...s].slice(0, 14).join('').trim() || 'Driver'; };
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
@@ -52,13 +54,20 @@ class Base extends DurableObject {
 }
 
 // ------------------------------------------------------------------ a room: up to eight people, one race at a time
+// Championship: a race on each circuit in turn. The score belongs to a car, and a car remembers whose it is, so somebody who drops out finds their points again
+const POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1], CUPWAIT = 10 * 60e3, who = p => p.dev || p.token;
 export class Room extends Base {
+  get cupOn() { const c = this.s?.champ; return !!c && c.round > 0 && c.round < MAPS.length; }
+  cup() { const c = this.s.champ; return c ? { round: c.round, n: MAPS.length, done: c.round >= MAPS.length, E: Object.entries(c.E).map(([car, e]) => [+car, e.res.reduce((a, p) => a + (p > 0 ? POINTS[p - 1] || 0 : 0), 0), e.res, e.name]) } : null; }
+  newCup() { this.s.champ = { id: rnd(1e9), round: 0, E: {} }; this.s.cfg.map = 0; }
+  // the result counts only if a person finished. rows: the finishing order
+  scoreCup(r, rows) { const c = this.s.champ; if (!c || r.cup !== c.id || !r.fins.some(f => f.k[0] === 'p')) return; const n = c.round; rows.forEach((w, i) => { const e = c.E[r.E.find(x => x.k === w.k).car]; if (e) e.res[n] = w.dnf ? -(i + 1) : i + 1; }); c.round++; for (const e of Object.values(c.E)) for (let i = 0; i < c.round; i++) e.res[i] ??= 0; if (c.round < MAPS.length) this.s.cfg.map = c.round; }
   async open(code) { if (this.s) return null; const now = Date.now(); this.s = { code, born: now, empty: now, host: null, sim: null, locked: false, phase: 'lobby', cfg: { map: 1, laps: 3, weather: 'dry', time: 'dusk', grid: 14, diff: 1 }, P: {}, ban: [], race: null }; await this.keep(); await this.wake(now + 60e3); return {}; }
   // ---- who is here
   list() { return Object.values(this.s.P); }
   sockets(id) { return this.ctx.getWebSockets().filter(w => w.readyState === 1 && this.tag(w).who === id); }
   all(o, not) { const m = o instanceof ArrayBuffer ? o : JSON.stringify(o); for (const w of this.ctx.getWebSockets()) { const id = this.tag(w).who; if (id !== undefined && id !== not && w.readyState === 1) try { w.send(m); } catch { } } }
-  view() { const s = this.s, r = s.race; return { t: 'room', code: s.code, host: s.host, sim: s.sim, locked: s.locked, phase: s.phase, cfg: s.cfg, now: Date.now(), players: this.list().map(p => ({ id: p.id, name: p.name, car: p.car, ready: p.ready, on: p.on, away: p.away, loaded: p.loaded, racing: !!(r && r.E.some(e => e.k === 'p' + p.id)) })), race: r && { id: r.id, cfg: r.cfg, E: r.E, lights: r.lights, go: r.go, fins: r.fins, endBy: r.endBy } }; }
+  view() { const s = this.s, r = s.race; return { t: 'room', code: s.code, host: s.host, sim: s.sim, locked: s.locked, phase: s.phase, cfg: s.cfg, champ: this.cup(), now: Date.now(), players: this.list().map(p => ({ id: p.id, name: p.name, car: p.car, look: p.look || '', ready: p.ready, on: p.on, away: p.away, loaded: p.loaded, racing: !!(r && r.E.some(e => e.k === 'p' + p.id)) })), race: r && { id: r.id, cfg: r.cfg, E: r.E, lights: r.lights, go: r.go, fins: r.fins, endBy: r.endBy } }; }
   async push(save = true) { this.pick(); if (save) await this.keep(); this.all(this.view()); }
   // one browser drives the computer cars. It moves to somebody else at once if that browser leaves or hides the game
   pick() { const s = this.s, ok = p => p && p.on && !p.away && (s.phase === 'lobby' || s.race?.E.some(e => e.k === 'p' + p.id)); if (!ok(s.P[s.sim]) || (s.P[s.sim] && s.phase === 'race' && !s.P[s.sim].loaded)) { const L = this.list().filter(ok).sort((a, b) => (b.loaded - a.loaded) || (b.id === s.host) - (a.id === s.host) || a.since - b.since); if (L[0]) s.sim = L[0].id; } }
@@ -72,12 +81,15 @@ export class Room extends Base {
     const p = s.P[a.who]; if (!p) return shut(ws, 4003, 'gone'); const host = s.host === p.id, r = s.race;
     switch (m.t) {
       case 'leave': shut(ws, 1000, 'bye'); return this.drop(p.id);
-      case 'me': { if (m.name !== undefined) p.name = cleanName(m.name); if (m.car !== undefined && s.phase === 'lobby') p.car = this.freeCar(m.car, p.id) === m.car ? m.car : p.car; if (typeof m.ready === 'boolean' && s.phase === 'lobby') p.ready = m.ready; return this.push(); }
+      case 'me': { if (m.name !== undefined) p.name = cleanName(m.name); if (m.look !== undefined) p.look = cleanLook(m.look); if (m.car !== undefined && s.phase === 'lobby' && !this.cupOn) p.car = this.freeCar(m.car, p.id) === m.car ? m.car : p.car; if (typeof m.ready === 'boolean' && s.phase === 'lobby') p.ready = m.ready; return this.push(); }
       case 'away': { const v = !!m.v; if (p.away === v) return; p.away = v; return this.push(); }
       case 'loaded': if (s.phase === 'load' && m.id === r?.id) { p.loaded = true; await this.push(); return this.advance(); } if (s.phase === 'race' && m.id === r?.id) { p.loaded = true; return this.push(); } return;
       case 'fin': return this.fin(p, m);
+      // a quick reaction: only its number in the game's fixed list, at most one every four seconds
+      case 'say': { const now = Date.now(), i = int(m.i, 0, 31, -1); this.said ||= {}; if (i < 0 || !r || now - (this.said[p.id] || 0) < 4000) return; this.said[p.id] = now; return this.all({ t: 'say', id: p.id, i }, p.id); }
       // ---- the host's controls
-      case 'cfg': { if (!host || s.phase !== 'lobby' || !m.cfg || typeof m.cfg !== 'object') return; const c = m.cfg, d = s.cfg; s.cfg = { map: int(c.map, 0, MAPS.length - 1, d.map), laps: LAPS.includes(c.laps) ? c.laps : d.laps, weather: WEATHER.includes(c.weather) ? c.weather : d.weather, time: TIMES.includes(c.time) ? c.time : d.time, grid: GRID.includes(c.grid) ? c.grid : d.grid, diff: int(c.diff, 0, 2, d.diff) }; return this.push(); }
+      case 'cfg': { if (!host || s.phase !== 'lobby' || !m.cfg || typeof m.cfg !== 'object') return; const c = m.cfg, d = s.cfg; s.cfg = { map: int(c.map, 0, MAPS.length - 1, d.map), laps: LAPS.includes(c.laps) ? c.laps : d.laps, weather: WEATHER.includes(c.weather) ? c.weather : d.weather, time: TIMES.includes(c.time) ? c.time : d.time, grid: GRID.includes(c.grid) ? c.grid : d.grid, diff: int(c.diff, 0, 2, d.diff) }; if (s.champ && s.champ.round < MAPS.length) s.cfg.map = d.map; if (this.cupOn) Object.assign(s.cfg, { laps: d.laps, grid: d.grid, diff: d.diff }); return this.push(); }
+      case 'champ': if (!host || s.phase !== 'lobby') return; if (m.v) this.newCup(); else s.champ = null; return this.push();
       case 'lock': if (host) { s.locked = !!m.v; return this.push(); } return;
       case 'host': if (host && s.P[m.id]?.on) { s.host = m.id; return this.push(); } return;
       case 'kick': { const q = s.P[m.id]; if (!host || !q || q.id === p.id) return; s.ban = [...s.ban, q.dev, q.net].filter(Boolean).slice(-60); for (const w of this.sockets(q.id)) { say(w, { t: 'no', why: 'kicked' }); shut(w, 4003, 'kicked'); } return this.drop(q.id); }
@@ -88,8 +100,8 @@ export class Room extends Base {
   async join(ws, m) {
     const s = this.s, now = Date.now(), token = str(m.token, 40), dev = str(m.dev, 40); let p = token && this.list().find(q => q.token === token); const no = why => { say(ws, { t: 'no', why }); shut(ws, 4003, why); };
     if (!p) {
-      if (dev && s.ban.includes(dev)) return no('kicked'); if (s.locked) return no('locked'); if (this.list().length >= MAX) { const gone = this.list().find(q => !q.on && now - q.lost > 5e3); if (!gone) return no('full'); await this.drop(gone.id); }
-      let id = 0; while (s.P[id]) id++; p = s.P[id] = { id, token: secret(), dev, since: now, ready: false, loaded: false, away: false, car: 0, name: '' }; p.car = this.freeCar(m.car, id); p.name = cleanName(m.name); const names = new Set(this.list().filter(q => q !== p).map(q => q.name)); if (names.has(p.name)) { let i = 2; const b = [...p.name].slice(0, 11).join(''); while (names.has(b + ' ' + i)) i++; p.name = b + ' ' + i; }
+      if (dev && s.ban.includes(dev)) return no('kicked'); const seat = dev && this.cupOn ? Object.entries(s.champ.E).find(([k, e]) => e.who === dev && !this.list().some(q => q.car === +k)) : null; if (s.locked && !seat) return no('locked'); if (this.list().length >= MAX) { const gone = this.list().find(q => !q.on && now - q.lost > 5e3); if (!gone) return no('full'); await this.drop(gone.id); }
+      let id = 0; while (s.P[id]) id++; p = s.P[id] = { id, token: secret(), dev, since: now, ready: false, loaded: false, away: false, car: 0, name: '' }; p.car = seat ? +seat[0] : this.freeCar(m.car, id); p.look = cleanLook(m.look); if (this.cupOn && !seat) { const kept = k => !!s.champ.E[k]?.who, used = new Set(this.list().filter(q => q !== p).map(q => q.car)); if (kept(p.car)) for (let i = 0; i < CARS; i++) if (!used.has(i) && !kept(i)) { p.car = i; break; } } p.name = cleanName(m.name); const names = new Set(this.list().filter(q => q !== p).map(q => q.name)); if (names.has(p.name)) { let i = 2; const b = [...p.name].slice(0, 11).join(''); while (names.has(b + ' ' + i)) i++; p.name = b + ' ' + i; }
     } else for (const w of this.sockets(p.id)) if (w !== ws) { say(w, { t: 'no', why: 'moved' }); shut(w, 4005, 'moved'); }
     p.on = true; p.away = false; p.lost = 0; if (s.race && !m.keep) p.loaded = false; ws.serializeAttachment({ who: p.id }); if (s.host === null || !s.P[s.host]) s.host = p.id; s.empty = 0; say(ws, { t: 'you', id: p.id, token: p.token, max: MAX }); await this.push();
   }
@@ -100,9 +112,10 @@ export class Room extends Base {
 
   // ---- a race: everybody loads, the lights go out at one agreed moment, the finishing times come in
   async start() {
-    const s = this.s, now = Date.now(), here = this.list().filter(p => p.on); if (!here.length) return; const c = { ...s.cfg }, mix = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-    const used = new Set(this.list().map(p => p.car)), bots = mix([...Array(CARS).keys()].filter(i => !used.has(i))).slice(0, Math.max(0, c.grid - here.length)), men = mix(here.map(p => ({ k: 'p' + p.id, car: p.car, name: p.name }))), half = Math.floor(bots.length / 2), B = bots.map(i => ({ k: 'b' + i, car: i })); const E = [...B.slice(0, half), ...men, ...B.slice(half)];
-    here.forEach(p => { p.loaded = false; p.ready = false; }); s.phase = 'load'; s.race = { id: rnd(1e9), cfg: c, E, loadBy: now + LOAD, lights: 0, go: 0, fins: [], out: [], endBy: 0 }; this.prog = {}; await this.push(); await this.wake(now + LOAD + 100);
+    const s = this.s, now = Date.now(), here = this.list().filter(p => p.on); if (!here.length) return; if (s.champ) { if (s.champ.round >= MAPS.length) this.newCup(); s.cfg.map = s.champ.round; } const c = { ...s.cfg }, mix = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const used = new Set(this.list().map(p => p.car)), bots = mix([...Array(CARS).keys()].filter(i => !used.has(i))).sort((a, b) => s.champ ? !!s.champ.E[b] - !!s.champ.E[a] : 0).slice(0, Math.max(0, c.grid - here.length)), men = mix(here.map(p => ({ k: 'p' + p.id, car: p.car, look: p.look || '', name: p.name }))), half = Math.floor(bots.length / 2), B = bots.map(i => ({ k: 'b' + i, car: i })); const E = [...B.slice(0, half), ...men, ...B.slice(half)];
+    if (s.champ) for (const e of E) { const p = e.k[0] === 'p' ? s.P[+e.k.slice(1)] : null, F = s.champ.E; if (!F[e.car] || p && F[e.car].who !== who(p)) F[e.car] = { res: Array(s.champ.round).fill(0), who: p ? who(p) : '', name: '' }; if (p) F[e.car].name = p.name; }
+    here.forEach(p => { p.loaded = false; p.ready = false; }); s.phase = 'load'; s.race = { id: rnd(1e9), cup: s.champ?.id, cfg: c, E, loadBy: now + LOAD, lights: 0, go: 0, fins: [], out: [], endBy: 0 }; this.prog = {}; await this.push(); await this.wake(now + LOAD + 100);
   }
   // records of 28 bytes: which car, then where it is. A browser may only move its own car, and the computer cars if it drives them
   cars(ws, a, b) {
@@ -121,13 +134,13 @@ export class Room extends Base {
     else if (s.phase === 'race') { const left = r.E.some(e => e.k[0] === 'p' && s.P[+e.k.slice(1)] && !r.fins.some(f => f.k === e.k) && (s.P[+e.k.slice(1)].on || now - s.P[+e.k.slice(1)].lost < GRACE)); if (now > r.go && (!left || r.endBy && now >= r.endBy) || now > r.go + RACEMAX) return this.over(); }
   }
   async over() {
-    const s = this.s, r = s.race; if (!r) return; const P = this.prog || {}, done = new Set(r.fins.map(f => f.k)), rows = r.fins.map(f => ({ ...f })), rest = r.E.filter(e => !done.has(e.k)).map(e => ({ k: e.k, ms: 0, best: 0, p: P[e.k] ?? -1e9, dnf: e.k[0] === 'p' && !s.P[+e.k.slice(1)]?.on })); rest.sort((a, b) => a.dnf - b.dnf || b.p - a.p); s.phase = 'lobby'; const race = { id: r.id, cfg: r.cfg, E: r.E }; s.race = null; this.list().forEach(p => { p.ready = false; p.loaded = false; }); this.all({ t: 'over', race, rows: [...rows, ...rest.map(({ k, dnf }) => ({ k, ms: 0, best: 0, dnf }))] }); await this.push();
+    const s = this.s, r = s.race; if (!r) return; const P = this.prog || {}, done = new Set(r.fins.map(f => f.k)), rows = r.fins.map(f => ({ ...f })), rest = r.E.filter(e => !done.has(e.k)).map(e => ({ k: e.k, ms: 0, best: 0, p: P[e.k] ?? -1e9, dnf: e.k[0] === 'p' && !s.P[+e.k.slice(1)]?.on })); rest.sort((a, b) => a.dnf - b.dnf || b.p - a.p); s.phase = 'lobby'; const race = { id: r.id, cfg: r.cfg, E: r.E }; s.race = null; this.list().forEach(p => { p.ready = false; p.loaded = false; }); const all = [...rows, ...rest.map(({ k, dnf }) => ({ k, ms: 0, best: 0, dnf }))], n = s.champ?.round; this.scoreCup(r, all); this.all({ t: 'over', race, rows: all, champ: s.champ && s.champ.round !== n ? this.cup() : null }); await this.push();
   }
   async alarm() {
     const s = this.s, now = Date.now(); if (!s) { this.idle(); return; } let next = this.idle() ? now + 12e3 : Infinity; const at = t => { if (t > now) next = Math.min(next, t); };
-    if (!this.list().length && now - s.empty >= 55e3 || now - s.born > ROOMMAX) { for (const w of this.ctx.getWebSockets()) { say(w, { t: 'no', why: 'closed' }); shut(w, 4004, 'closed'); } this.s = null; await this.ctx.storage.deleteAll(); return; }
+    if (!this.list().length && now - s.empty >= (this.cupOn ? CUPWAIT : 55e3) || now - s.born > ROOMMAX) { for (const w of this.ctx.getWebSockets()) { say(w, { t: 'no', why: 'closed' }); shut(w, 4004, 'closed'); } this.s = null; await this.ctx.storage.deleteAll(); return; }
     let moved = false; for (const p of this.list()) if (!p.on) { if (now - p.lost >= GRACE) { await this.drop(p.id); continue; } if (p.id === s.host && now - p.lost >= 7.5e3) { const h = this.heir(); if (h !== null) { s.host = h; moved = true; } } else if (p.id === s.host) at(p.lost + 8e3); at(p.lost + GRACE + 100); }
-    if (moved) await this.push(); await this.advance(); const r = s.race; if (r) at(s.phase === 'load' ? r.loadBy + 100 : r.endBy ? r.endBy + 50 : r.go + RACEMAX); if (!this.list().length) at(s.empty + 60e3); at(s.born + ROOMMAX + 1000); if (next < Infinity) await this.ctx.storage.setAlarm(Math.max(next, now + 300));
+    if (moved) await this.push(); await this.advance(); const r = s.race; if (r) at(s.phase === 'load' ? r.loadBy + 100 : r.endBy ? r.endBy + 50 : r.go + RACEMAX); if (!this.list().length) at(s.empty + (this.cupOn ? CUPWAIT + 5e3 : 60e3)); at(s.born + ROOMMAX + 1000); if (next < Infinity) await this.ctx.storage.setAlarm(Math.max(next, now + 300));
   }
 }
 

@@ -1,0 +1,22 @@
+/* Quick reactions: a small button, a short list of lines, and small notes with what the others say */
+.says{display:none;position:absolute;z-index:4;gap:1px;pointer-events:auto;touch-action:none}.says.open{display:grid}
+.says button{display:flex;align-items:center;border:0;color:#f3f6fa;text-align:left;cursor:pointer;touch-action:none;background:linear-gradient(180deg,rgba(47,53,57,.88),rgba(16,18,20,.92));-webkit-user-select:none;user-select:none}.says button:hover,.says .on{background:#f63d1c}
+.resting{opacity:.45}
+/* on a big screen: under the pause button */
+#hud>.says{right:18px;top:158px;width:252px}#hud>.says button{gap:12px;min-height:38px;padding:4px 12px;font:500 15px/1.15 "Figtree","Segoe UI",system-ui,sans-serif;text-shadow:none}#hud>.says i{font-style:normal;width:12px;color:rgba(243,246,250,.6);font-variant-numeric:tabular-nums}#hud>.says button:hover i{color:#fff}
+#bsay{display:none;pointer-events:auto;position:absolute;right:18px;top:122px;min-height:32px;padding:3px 10px 1px;font:700 17px/1 var(--head);background:linear-gradient(180deg,rgba(47,53,57,.74),rgba(16,18,20,.80));border:1px solid var(--edge);border-radius:2px;text-shadow:none}.cansay #bsay{display:block}#bsay:hover{background:rgba(74,83,89,.9)}
+#heard{position:absolute;right:18px;top:164px;display:grid;gap:4px;justify-items:end;text-shadow:none}.says.open~#heard,#hud:has(.says.open) #heard{visibility:hidden}
+#heard p{display:flex;align-items:baseline;gap:8px;margin:0;max-width:min(330px,60vw);padding:7px 12px 6px;font:500 15px/1.2 "Figtree","Segoe UI",system-ui,sans-serif;color:#fff;background:linear-gradient(180deg,rgba(47,53,57,.78),rgba(16,18,20,.84));box-shadow:inset 3px 0 0 var(--a);animation:heard .25s ease-out;transition:opacity .35s}#heard p.out{opacity:0}#heard b{font-weight:600;color:rgba(243,246,250,.68);white-space:nowrap}@keyframes heard{from{opacity:0;transform:translateX(18px)}}
+@media(max-width:1000px){#bsay{top:178px}#hud>.says{top:214px}#heard{top:220px}}
+@media(max-height:560px){#bsay{top:10px;right:262px}#hud>.says{top:46px;right:196px;grid-template-columns:1fr 1fr;width:400px}#heard{top:108px}}
+/* on the phone, and on the phone used as a controller */
+.deck .say{display:none!important}.deck.cansay .say{display:grid!important}.deck .say[aria-expanded=true]{background:#f63d1c!important}
+.deck .says{right:0;top:calc(var(--u)*46);width:calc(var(--u)*330);grid-template-columns:1fr 1fr;gap:calc(var(--u)*2)}.deck .says button{min-height:calc(var(--u)*31);padding:0 calc(var(--u)*9);font:500 calc(var(--u)*12.5)/1.1 "Figtree","Segoe UI",system-ui,sans-serif}
+.touch #bsay,.touch #hud>.says{display:none!important}.touch #heard{right:auto;left:calc(50% + 34px);top:calc(var(--sa,8px) + 68px);justify-items:start}.touch #heard p{padding:4px 9px;gap:6px;font-size:12.5px;max-width:min(38vw,330px);white-space:nowrap}.touch #heard p span{overflow:hidden;text-overflow:ellipsis}
+.touch #hud:has(.deck .says.open) #radio{visibility:hidden}
+body:not(.inroom) #preact{display:none}
+.film #heard,.film #bsay{display:none!important}
+@media(prefers-reduced-motion:reduce){#heard p{animation:none}}
+#hud .cansay .d-mid{right:calc(var(--u)*97)}
+/* the phone as a controller has free space between the wheel and the pedals */
+#rig .deck .says{right:auto;left:calc(var(--u)*336);top:calc(var(--u)*93);width:calc(var(--u)*284)}#rig .deck .says button{height:calc(var(--u)*33);min-height:0;padding-block:0;line-height:1.08}

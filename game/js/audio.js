@@ -19,7 +19,8 @@ export class Sound {
   set(p, v, k = .03) { p.setTargetAtTime(v, this.ctx.currentTime, k); }
   one(k, g = 1, rate = 1, lp = 0) { if (!this.ready || !this.on || !this.D[k]) return; const c = this.ctx, s = c.createBufferSource(), a = c.createGain(); s.buffer = this.D[k]; s.playbackRate.value = rate; a.gain.value = g; if (lp) { const b = c.createBiquadFilter(); b.type = 'lowpass'; b.frequency.value = lp; s.connect(b).connect(a); } else s.connect(a); a.connect(this.master); a.connect(this.rev); s.start(); }
   // recorded announcer lines, listed in snd/voice/list.json. Returns how long the line lasts, 0 if there is no recording
-  async voices() { this.V = {}; this.coming = new Set(); try { const r = await fetch('./snd/voice/list.json'); if (!r.ok) return; this.have = new Set(await r.json()); this.onvoices?.(); } catch { } }
+  // the list grows, but /snd is kept by browsers for a day: change ?v whenever lines are added, or returning players only hear the old ones
+  async voices() { this.V = {}; this.coming = new Set(); try { let r = await fetch('./snd/voice/list.json?v=h15', { cache: 'no-cache' }).catch(() => null); if (!r?.ok) r = await fetch('./snd/voice/list.json', { cache: 'reload' }); if (!r.ok) return; this.have = new Set(await r.json()); this.onvoices?.(); } catch { } }
   // recordings are fetched shortly before they can be needed (js/voice.js decides) and dropped after use
   need(n) { if (!this.have?.has(n) || this.V[n] || this.coming.has(n)) return; this.coming.add(n); fetch(`./snd/voice/${n}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => this.ctx.decodeAudioData(b)).then(b => { this.V[n] = b; }).catch(e => console.warn('voice missing', n, e)).finally(() => this.coming.delete(n)); }
   drop(n) { if (this.V) delete this.V[n]; }

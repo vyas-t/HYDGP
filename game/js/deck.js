@@ -1,5 +1,6 @@
 // The driving controls for a thumb on each side: wheel, pedals, buttons and the race display.
 // The phone controller page and the game itself (when it is played on a phone) both use this one.
+import { Says } from './react.js';
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), NS = 'http://www.w3.org/2000/svg';
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 export const clock = t => { if (t == null || !(t >= 0)) return '–:––.–––'; const ms = Math.floor(t * 1000 + .5), m = Math.floor(ms / 60000); return `${m}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}.${String(ms % 1000).padStart(3, '0')}`; };
@@ -10,7 +11,7 @@ export const timed = (n, v) => { if (!n.ms) { const a = document.createTextNode(
 const I = {
   view: '<path d="M6 9.5h9v7H6zM15 12l4-2.2v6.4L15 14z"/><path d="M4.5 19.4c2 1.3 4.6 2 7.5 2s5.500-.7 7.500-2M17.200 21.900l2.500-2.500-3.300-1.200"/>',
   back: '<path d="M12 20V6M6.500 11.500 12 6l5.500 5.500"/><path d="M5 3h14"/>', reset: '<path d="M5.200 9A7.500 7.500 0 1 1 4.500 13.500"/><path d="M4.500 4.500V9.200H9.200"/>', horn: '<path d="M4 10v4h3l9 4.500v-13L7 10zM19 9.500c.9 1.500.9 3.500 0 5"/>',
-  up: '<path d="M12 19V5M6 11l6-6 6 6"/>', down: '<path d="M12 5v14M6 13l6 6 6-6"/>', wing: '<path d="M3 8h18M5 13h14M6 8v9M18 8v9"/>', pause: '<path d="M9 6v12M15 6v12"/>', gear: '<path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.500" cy="7" r="2.300"/><circle cx="8.500" cy="17" r="2.300"/>', left: '<path d="M19 12H5M11 6l-6 6 6 6"/>', right: '<path d="M5 12h14M13 6l6 6-6 6"/>'
+  up: '<path d="M12 19V5M6 11l6-6 6 6"/>', down: '<path d="M12 5v14M6 13l6 6 6-6"/>', wing: '<path d="M3 8h18M5 13h14M6 8v9M18 8v9"/>', pause: '<path d="M9 6v12M15 6v12"/>', say: '<path d="M4 5h16v11h-8l-4.500 4v-4H4z"/><path d="M8.500 10.500h.01M12 10.500h.01M15.500 10.500h.01"/>', gear: '<path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.500" cy="7" r="2.300"/><circle cx="8.500" cy="17" r="2.300"/>', left: '<path d="M19 12H5M11 6l-6 6 6 6"/>', right: '<path d="M5 12h14M13 6l6 6-6 6"/>'
 };
 const ico = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
 const HTML = `
@@ -23,20 +24,20 @@ const HTML = `
 <button type="button" class="d-view round" data-once="view">${ico('view')}<b>View</b></button>
 <div class="d-feet"><div class="ped brake" data-ped="brk"><span>Brake</span><div><img src="./img/brake.webp" alt="" draggable="false"><img class="lit" src="./img/brake.webp" alt="" draggable="false"><b>0%</b></div></div><div class="ped gas" data-ped="thr"><span>Gas</span><div><img src="./img/gas.webp" alt="" draggable="false"><img class="lit" src="./img/gas.webp" alt="" draggable="false"><b>0%</b></div></div></div>
 <div class="d-foot"><span class="bt">Battery <b></b></span><span class="ot">Overtake</span><span class="wg">Wings</span></div>
-<div class="d-sys"><button type="button" class="set" aria-label="Setup">${ico('gear')}</button><button type="button" class="stop" data-once="pause" aria-label="Pause">${ico('pause')}</button></div>`;
+<div class="d-sys"><button type="button" class="say" aria-label="Quick reactions" aria-expanded="false">${ico('say')}</button><button type="button" class="set" aria-label="Setup">${ico('gear')}</button><button type="button" class="stop" data-once="pause" aria-label="Pause">${ico('pause')}</button></div>`;
 
 export class Deck {
   // on: once(name), setup(), feel(ms)
   constructor(root, on) {
     this.root = root; this.on = on; root.classList.add('deck'); root.innerHTML = HTML; this.S = { steer: 0, thr: 0, brk: 0, boost: false, back: false, analog: true }; this.set = { steer: 'slide', sens: 1, auto: false }; this.d = 0; this.held = null; this.dir = 0; this.latch = false; this.was = {}; this.laps = null; this.rel = [];
-    const q = s => root.querySelector(s); this.q = q; this.turn = q('.turn'); this.hubs = root.querySelectorAll('b.g'); this.vs = root.querySelectorAll('.v'); this.wl = [...root.querySelectorAll('.turn i')]; this.steering(q('.d-steer')); this.feet(q('.d-feet')); this.buttons();
+    const q = s => root.querySelector(s); this.q = q; this.turn = q('.turn'); this.hubs = root.querySelectorAll('b.g'); this.vs = root.querySelectorAll('.v'); this.wl = [...root.querySelectorAll('.turn i')]; this.steering(q('.d-steer')); this.feet(q('.d-feet')); this.buttons(); if (on.say) this.says = new Says(root, q('.say'), on.say);
     let t0 = performance.now(); const loop = t => { requestAnimationFrame(loop); const dt = Math.min(.05, (t - t0) / 1000); t0 = t; if (root.offsetParent !== null || root.getClientRects().length) this.frame(dt); }; requestAnimationFrame(loop);
   }
   put(k, n, v) { if (this.was[k] === v) return; this.was[k] = v; if (n.forEach) n.forEach(e => { e.textContent = v; }); else if (k === 't' || k === 'best') timed(n, v); else n.textContent = v; }
   flag(n, v) { v = !!v; if (this.was['.' + n] !== v) { this.was['.' + n] = v; this.root.classList.toggle(n, v); } }
   options(o) { Object.assign(this.set, o); for (const m of ['slide', 'btn', 'tilt']) this.root.classList.toggle('m-' + m, this.set.steer === m); this.root.classList.toggle('m-auto', !!this.set.auto); this.root.style.setProperty('--k', { small: .8, large: 1.3 }[this.set.size] || 1); if (this.set.steer !== 'tilt') this.d = 0; }
   // everything let go: on pause, on a lost connection, when the phone is put away
-  rest() { this.rel.forEach(f => f()); this.held = null; this.dir = 0; this.d = 0; this.latch = false; Object.assign(this.S, { steer: 0, thr: 0, brk: 0, boost: false, back: false }); this.flag('boosting', false); }
+  rest() { this.rel.forEach(f => f()); this.held = null; this.dir = 0; this.d = 0; this.latch = false; this.says?.hide(); Object.assign(this.S, { steer: 0, thr: 0, brk: 0, boost: false, back: false }); this.flag('boosting', false); }
 
   // ---------------------------------------------------------------- the wheel
   // Two ways to hold it, picked by how the thumb first moves. Along the rim: the wheel turns with the thumb, like a real one. Sideways, from anywhere: slide right to go right.
@@ -107,6 +108,6 @@ export class Deck {
 // ---------------------------------------------------------------- what the game tells the display (G: the running game)
 export const fast = G => { const c = G.car, solo = G.fields() < 2, L = G.T.L, p = G.player; return { sp: Math.round(c.kmh), g: c.reverse ? 'R' : c.hold ? 'N' : c.gear, r: Math.round(c.rpm / 125), b: Math.round(c.batt * 100), lap: Math.max(1, Math.min(p.lap + 1, solo ? 999 : G.opt.laps)), of: solo ? 0 : G.opt.laps, lt: G.race.phase === 'race' && p.lap >= 0 ? +p.lt.toFixed(2) : 0, d: G.race.delta == null ? null : +G.race.delta.toFixed(3), bl: G.best ? +G.best.toFixed(3) : 0, w: c.aero > .5 ? 2 : c.zone ? 1 : 0, o: c.overtake && G.race.phase === 'race' && !solo ? 1 : 0, pg: p.lap < 0 ? 0 : Math.floor((((c.p.s / L) % 1) + 1) % 1 * 1000), man: G.opt.hand === 'easy' ? 0 : 1 }; };
 const lum = c => { const n = parseInt(String(c).slice(1), 16); return (n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11; }, bright = d => [d.a, d.b, d.nose].filter(c => /^#[0-9a-f]{6}$/i.test(c)).reduce((x, c) => x && lum(x) > 105 ? x : !x || lum(c) > lum(x) ? c : x, '') || '#ffffff';
-export const slow = G => { const O = G.order(), L = G.T.L, me = O.indexOf(G.player), lead = O[0], prog = e => (((e.car.p.s / L) % 1) + 1) % 1; const pick = me < 5 ? O.slice(0, 5) : [O[0], O[1], O[me - 1], O[me], O[me + 1]].filter(Boolean); return { R: pick.map(e => { const i = O.indexOf(e), d = (lead.lap * L + lead.car.p.s) - (e.lap * L + e.car.p.s); return [i + 1, e.def.n, e.name || (e.me ? e.def.tname.replace(/ Racing$/, '') : e.def.code), bright(e.def), i === 0 ? '–' : G.race.phase === 'grid' ? '' : '+' + (d / Math.max(lead.car.v, 30)).toFixed(1), e.me ? 1 : 0]; }), C: O.filter(e => !e.me).map(e => Math.floor(prog(e) * 1000)) }; };
+export const slow = G => { const O = G.order(), L = G.T.L, me = O.indexOf(G.player), lead = O[0], prog = e => (((e.car.p.s / L) % 1) + 1) % 1; const pick = me < 5 ? O.slice(0, 5) : [O[0], O[1], O[me - 1], O[me], O[me + 1]].filter(Boolean); return { S: G.cansay ? 1 : 0, R: pick.map(e => { const i = O.indexOf(e), d = (lead.lap * L + lead.car.p.s) - (e.lap * L + e.car.p.s); return [i + 1, e.def.n, e.name || (e.me ? e.def.tname.replace(/ Racing$/, '') : e.def.code), bright(e.def), i === 0 ? '–' : G.race.phase === 'grid' ? '' : '+' + (d / Math.max(lead.car.v, 30)).toFixed(1), e.me ? 1 : 0]; }), C: [...O.filter(e => !e.me).map(e => Math.floor(prog(e) * 1000)), ...(G.ghost?.() || [])] }; };
 export const track = G => { const P = G.mapPts, n = 64, L = G.T.L; let s = ''; for (let i = 0; i < n; i++) { const p = P[Math.floor(i * P.length / n)]; s += String.fromCharCode(48 + Math.round(p[0] / 2)) + String.fromCharCode(48 + Math.round(p[1] / 2)); } return { n: G.W.M.name, p: s, c: G.T.corners.map(c => Math.round(c.s / L * 1000)) }; };
 export const untrack = m => { const s = String(m.p || ''), P = []; for (let i = 0; i + 1 < s.length && i < 400; i += 2) P.push([(s.charCodeAt(i) - 48) * 2, (s.charCodeAt(i + 1) - 48) * 2]); return P; };

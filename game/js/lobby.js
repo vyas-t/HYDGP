@@ -36,6 +36,7 @@ export class Lobby {
   once(n) { const G = this.G, ph = G.race.phase; if (ph === 'film') { G.skip(); return; } const play1 = ph === 'race' || ph === 'grid' || ph === 'finish'; if (!play1 || document.body.classList.contains('result')) { if (n === 'pause') this.nav('back'); return; } if (n === 'pause') { G.pause(!G.isPaused()); play('tap'); return; } if (G.isPaused()) return; if (n === 'up' || n === 'down' || n === 'aero') G.edge[n] = 1; else if (n === 'view') G.setCam(); else if (n === 'horn') G.horn(); else if (n === 'reset') G.rescue(); }
   // ... and in the menus: arrows move between buttons, OK presses, Back goes back
   nav(b) {
+    if (/^say\d\d?$/.test(b)) { this.G.say?.(+b.slice(3)); return; }
     if (b === 'pit' || b === 'skip') { this.G.pit?.(b === 'pit'); return; }
     const C = document.body.classList, d = document.querySelector('dialog[open]'); if (this.G.race.phase === 'film' && !C.contains('result')) { if (b === 'ok' || b === 'back') this.G.skip(); return; }
     const root = d || (C.contains('pause') ? $('pause') : C.contains('result') ? $('result') : document.body), L = [...root.querySelectorAll('button,a[href],input,summary')].filter(e => { if (e.disabled || !d && e.closest('dialog,#hud,#film')) return false; const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 && e.checkVisibility?.({ visibilityProperty: true }) !== false; }); if (!L.length) return; const f = L.includes(document.activeElement) ? document.activeElement : null;

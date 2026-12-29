@@ -7,6 +7,8 @@ import { clamp, damp, lerp, rng } from './util.js';
 
 export class Rival {
   constructor(X, scene, def) { this.def = def; this.m = buildCar(X, def, { lod: true }); this.m.root.visible = false; scene.add(this.m.root); this.S = { heave: 0, pitch: 0, roll: 0, omega: 0, steer: 0, spin: [0, 0, 0, 0], drop: [0, 0, 0, 0], aero: 0, heat: [0, 0, 0, 0], rain: false }; this.sph = new THREE.Sphere(new THREE.Vector3(), 3.2); }
+  // another player's own design, or the team's colours again
+  wear(d) { if (this.def === d) return; this.def = d; this.m.setTeam(d); if (this.m.garland) this.m.garland.visible = !!d.garland; }
   enter(T, q, skill) { const g = T.grid(q); this.car = new Car(T); this.car.batt = 1; this.car.reset(g.s, g.lat); this.car.assist = { tc: 1, abs: 1, stab: 1, auto: true, wings: true }; this.pilot = new Racer(T, skill, q); this.lap = -1; this.done = 0; this.best = null; this.last = null; this.lt = 0; }
   sync(cam, fr, t, chase) { const c = this.car, r = this.m.root; if (!c) return; if (this.off) { r.visible = false; return; } poseRoot(r, c); this.sph.center.copy(r.position); const d = r.position.distanceTo(cam.position), v = d < 900 && fr.intersectsSphere(this.sph); r.visible = v; if (!v) return; fillPose(this.S, c, t); this.m.pose(this.S); }
 }

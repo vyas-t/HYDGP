@@ -9,6 +9,8 @@ flowchart LR
   G -- pages, sounds, models --> S[Cloudflare Pages]
   P --> S
   S -- /api --> W[Worker: server/worker.js]
+  S -- /api/s --> C[Worker: server/club]
+  C --> B[(D1: profiles, laps, friends)]
   W --> R[(Room: one per race)]
   W --> D[(Pad: one per phone link)]
   G <-- WebSocket --> R
@@ -33,7 +35,10 @@ Plain JavaScript modules, no framework and no build step. [three.js](https://thr
 | Cameras and films | `cameras.js`, `show.js` | Driving cameras, the film before a race and the celebration after it. |
 | Sound | `audio.js`, `voice.js`, `sfx.js` | Engine loops at eight speeds, surfaces, crowd, announcer and buttons. The announcer watches the race and avoids repeating lines. |
 | Screens | `front.js`, `lobby.js`, `main.js`, `rotate.js` | Front page, lobby, garage, race flow and settings. |
-| Online | `net.js`, `online.js`, `netcar.js` | Rooms, the shared race and other people's cars. |
+| Championship and ghost | `champ.js`, `ghost.js` | Five rounds with points, and a see-through car that repeats your best lap or a friend's. |
+| Own car | `design.js`, `designer.js` | A design is one short string of numbers, so it can be saved, checked and sent to a room. |
+| Online | `net.js`, `online.js`, `netcar.js`, `react.js` | Rooms, the shared race, other people's cars and quick reactions. |
+| Profile | `club.js`, `clubdata.js` | Driver profile, leaderboards, daily challenge, levels and friends. |
 | Phone | `connect.js`, `deck.js`, `pad.js`, `link.js` | On-screen wheel and pedals, and the link to the big screen. |
 
 ## Racing online
@@ -44,6 +49,14 @@ Every room is one [Durable Object](https://developers.cloudflare.com/durable-obj
 - Other cars are carried forward from their last known state, and corrections are eased in.
 - The server checks everything it receives: only your own car, only allowed values, with a limit on size and rate. Connections are accepted from the site's own pages only.
 - A player who drops out has time to come back to the same seat.
+
+## Profiles and leaderboards
+
+The club Worker keeps them in a D1 database. A guest gets a profile through one cookie. Signing in with Google is optional and stores only Google's account number, never an email address or real name.
+
+Every lap arrives with its time at each 25 metres. The server compares it with what an ideal driver can do in the same physics and refuses impossible laps. A carefully forged, believable lap could still get through. Laps on fresh tyres from a pit stop don't count.
+
+`clubdata.js` is shared by game and server, so both agree on what each level unlocks. `npm run check` makes sure the two copies are the same.
 
 ## The phone controller
 

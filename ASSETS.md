@@ -10,7 +10,7 @@ The [MIT licence](LICENSE) covers the code only. If you reuse this project, chec
 | `game/img/<circuit>*.webp` | Pictures of the five circuits, supplied by the owner of this project | All rights reserved |
 | `game/mdl/people0.webp`, `people1.webp` | Grandstand crowd, stitched from those circuit pictures | All rights reserved |
 | `game/snd/voice/*.mp3` | Announcer, made with [elevenlabs.io](https://elevenlabs.io) on a free plan (voice "Nathaniel - Live Football Commentator") | Non-commercial use only, with the credit "Voices by elevenlabs.io" |
-| Everything else in `game/img/` and `game/mdl/`, and the pictures in `docs/` | Models, textures and screenshots made for this game | All rights reserved |
+| Everything else in `game/img/` (except `flags/`) and `game/mdl/`, and the pictures in `docs/` | Models, textures and screenshots made for this game | All rights reserved |
 
 ## Recorded sounds
 
@@ -36,6 +36,7 @@ All of these were edited: trimmed, layered or made into loops.
 | `game/vendor/three/`, [three.js](https://threejs.org) | MIT, [text](game/vendor/three/LICENSE.txt) |
 | `game/vendor/jsqr.js`, [jsQR](https://github.com/cozmo/jsQR) | Apache 2.0, [text](game/vendor/jsqr-LICENSE.txt) |
 | `game/vendor/qrcode.js`, QR Code Generator for JavaScript, © 2009 Kazuhiko Arase | MIT |
+| `game/img/flags/`, [flag-icons](https://github.com/lipis/flag-icons), © 2013 Panayiotis Lipiridis | MIT, [text](game/vendor/flags-LICENSE.txt) |
 | `game/vendor/fonts/`, all fonts used by the game | SIL Open Font License 1.1, [text](game/vendor/fonts/LICENSES.txt) |
 
 QR Code is a registered trademark of DENSO WAVE INCORPORATED.

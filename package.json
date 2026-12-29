@@ -13,6 +13,7 @@
     "test": "node test/run.mjs",
     "build": "node scripts/build.mjs",
     "deploy:server": "wrangler deploy --config server/wrangler.jsonc",
+    "deploy:club": "wrangler deploy --config server/club/wrangler.jsonc",
     "deploy:site": "npm run build && wrangler pages deploy"
   },
   "devDependencies": {
